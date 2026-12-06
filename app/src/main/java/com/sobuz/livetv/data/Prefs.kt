@@ -24,6 +24,11 @@ class Prefs(context: Context) {
         get() = sp.getString("playlist_url", DEFAULT_PLAYLISTS) ?: DEFAULT_PLAYLISTS
         set(v) = sp.edit().putString("playlist_url", v.trim()).apply()
 
+    /** Extra playlists (e.g. from your ISP) loaded in addition to the main link. */
+    var extraPlaylists: String
+        get() = sp.getString("extra_playlists", "") ?: ""
+        set(v) = sp.edit().putString("extra_playlists", v.trim()).apply()
+
     var lastChannelUrl: String?
         get() = sp.getString("last_channel", null)
         set(v) = sp.edit().putString("last_channel", v).apply()

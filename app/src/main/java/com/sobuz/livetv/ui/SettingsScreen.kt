@@ -99,6 +99,7 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
     val back = { vm.screen = Screen.HOME }
     var text by remember { mutableStateOf(vm.playlistUrls) }
     var epgText by remember { mutableStateOf(vm.epgExtra) }
+    var extraText by remember { mutableStateOf(vm.extraPlaylists) }
     var pinMode by remember { mutableStateOf(PinMode.NONE) }
     var aboutTaps by remember { mutableIntStateOf(0) }
     val firstRequester = remember { FocusRequester() }
@@ -221,6 +222,16 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
                         "একটি চ্যানেল লক করতে: দেখার সময় OK চেপে ধরুন → চ্যানেল লক করুন।"),
                         fontSize = 13.sp, color = TextSecondary, modifier = Modifier.padding(top = 6.dp))
                 }
+            }
+
+            Section(tr("My ISP / extra playlist", "আমার ISP / অতিরিক্ত প্লেলিস্ট"),
+                tr("Many ISPs in Bangladesh give customers a free IPTV (M3U) link with 50-100+ local channels that play fast over BDIX. Ask your ISP and paste it here - it is added on top of the main list.",
+                    "বাংলাদেশের অনেক ISP গ্রাহকদের ফ্রি IPTV (M3U) লিংক দেয় — ৫০–১০০+ দেশি চ্যানেল, BDIX-এ দ্রুত চলে। ISP-কে জিজ্ঞেস করে লিংকটি এখানে দিন — মূল তালিকার সাথে যোগ হবে।"))
+            field(extraText, { extraText = it }, "http://iptv.your-isp.net/playlist.m3u") { vm.setExtraPlaylists(extraText); back() }
+            Spacer(Modifier.height(12.dp))
+            ChipRow {
+                TvButton(tr("✔ Save & Reload", "✔ সেভ ও রিলোড")) { vm.setExtraPlaylists(extraText); back() }
+                if (vm.extraPlaylists.isNotBlank()) TvButton(tr("Remove", "মুছুন")) { extraText = ""; vm.setExtraPlaylists("") }
             }
 
             Section(tr("Playlist link (M3U / M3U8)", "প্লেলিস্ট লিংক (M3U / M3U8)"),

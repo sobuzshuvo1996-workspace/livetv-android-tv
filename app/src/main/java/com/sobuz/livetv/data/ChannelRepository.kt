@@ -18,7 +18,8 @@ class ChannelRepository(private val context: Context, private val prefs: Prefs) 
     private val cacheFile get() = File(context.filesDir, "playlist_cache.txt")
 
     fun urlList(): List<String> =
-        prefs.playlistUrls.split('\n', ' ', ';', '\t').map { it.trim() }.filter { it.startsWith("http", true) }
+        (prefs.extraPlaylists + " " + prefs.playlistUrls).split('\n', ' ', ';', '\t')
+            .map { it.trim() }.filter { it.startsWith("http", true) }.distinct()
 
     suspend fun load(): LoadResult = withContext(Dispatchers.IO) {
         val urls = urlList()
