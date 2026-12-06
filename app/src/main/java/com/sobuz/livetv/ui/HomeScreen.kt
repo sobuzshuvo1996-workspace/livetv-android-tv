@@ -125,7 +125,7 @@ fun HomeScreen(vm: TvViewModel, onOpenSettings: () -> Unit) {
                     color = TextSecondary, textAlign = TextAlign.Center, fontSize = 18.sp)
             }
             else -> LazyVerticalGrid(
-                columns = GridCells.Fixed(5),
+                columns = GridCells.Adaptive(minSize = 170.dp),
                 state = gridState,
                 contentPadding = PaddingValues(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(22.dp),

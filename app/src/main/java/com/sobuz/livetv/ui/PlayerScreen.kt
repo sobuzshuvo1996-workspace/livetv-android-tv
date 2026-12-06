@@ -57,7 +57,12 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,6 +96,7 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
     val buffering by controller.buffering.collectAsState()
     val status by controller.status.collectAsState()
     val channel = vm.currentChannel
+    val swipeThreshold = with(LocalDensity.current) { 70.dp.toPx() }
 
     // Play (debounced so holding UP/DOWN doesn't open every stream on the way)
     LaunchedEffect(vm.playIndex, vm.playList) {
@@ -158,6 +164,30 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
         Modifier
             .fillMaxSize()
             .background(Color.Black)
+            // Touch (phones): tap left/centre = channel list, tap right third = info,
+            // tap while a panel is open = close it, swipe up/down = next/previous channel.
+            .pointerInput(Unit) {
+                detectTapGestures { pos ->
+                    overlay = when {
+                        overlay != Overlay.NONE -> Overlay.NONE
+                        pos.x > size.width * 0.66f -> Overlay.INFO
+                        else -> Overlay.DRAWER
+                    }
+                }
+            }
+            .pointerInput(Unit) {
+                var total = 0f
+                detectVerticalDragGestures(
+                    onDragStart = { total = 0f },
+                    onDragEnd = {
+                        if (overlay == Overlay.NONE) {
+                            if (total < -swipeThreshold) vm.step(+1)
+                            else if (total > swipeThreshold) vm.step(-1)
+                        }
+                    },
+                    onVerticalDrag = { change, dy -> change.consume(); total += dy },
+                )
+            }
             .onPreviewKeyEvent { e ->
                 if (overlay != Overlay.NONE) {
                     // Channel +/- still work while a panel is open
@@ -281,7 +311,7 @@ private fun ChannelBanner(channel: Channel?, digits: String, position: Int, tota
         Column {
             Text(channel.name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Text(
-                "${channel.categoryLabel}   ·   $position / $total   ·   ▲▼ change  ◀/OK channels  ▶ info",
+                "${channel.categoryLabel}   ·   $position / $total   ·   ▲▼/swipe change  ◀/OK/tap channels  ▶ info",
                 color = TextSecondary, fontSize = 13.sp, maxLines = 1,
             )
         }
@@ -299,6 +329,9 @@ private fun ChannelDrawer(vm: TvViewModel, onPick: (Category, Channel) -> Unit) 
     val current = vm.currentChannel
     val currentRequester = remember { FocusRequester() }
     val catRequester = remember { FocusRequester() }
+    val small = LocalConfiguration.current.screenWidthDp < 760
+    val catWidth = if (small) 170.dp else 210.dp
+    val listWidth = if (small) 330.dp else 440.dp
 
     LaunchedEffect(Unit) {
         val idx = list.indexOfFirst { it.key == current?.key }
@@ -314,10 +347,11 @@ private fun ChannelDrawer(vm: TvViewModel, onPick: (Category, Channel) -> Unit) 
     Row(
         Modifier
             .fillMaxHeight()
+            .pointerInput(Unit) { detectTapGestures { } }
             .background(Brush.horizontalGradient(listOf(Color(0xF20B0F14), Color(0xD90B0F14))))
             .padding(vertical = 24.dp, horizontal = 20.dp)
     ) {
-        Column(Modifier.width(210.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.width(catWidth).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("CATEGORIES", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
             Category.entries.forEach { c ->
@@ -337,7 +371,7 @@ private fun ChannelDrawer(vm: TvViewModel, onPick: (Category, Channel) -> Unit) 
             }
         }
         Spacer(Modifier.width(18.dp))
-        Column(Modifier.width(440.dp)) {
+        Column(Modifier.width(listWidth)) {
             Text("${cat.label.uppercase()}  ·  ${list.size}", color = TextSecondary, fontSize = 13.sp,
                 fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp, bottom = 12.dp))
             LazyColumn(
@@ -376,6 +410,7 @@ private fun ChannelDrawer(vm: TvViewModel, onPick: (Category, Channel) -> Unit) 
 @OptIn(UnstableApi::class)
 @Composable
 private fun InfoPanel(controller: PlayerController, channel: Channel) {
+    val panelWidth = if (LocalConfiguration.current.screenWidthDp < 760) 340.dp else 440.dp
     val version by controller.tracksVersion.collectAsState()
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(1000); tick++ } }
@@ -387,8 +422,9 @@ private fun InfoPanel(controller: PlayerController, channel: Channel) {
 
     Column(
         Modifier
-            .width(440.dp)
+            .width(panelWidth)
             .fillMaxHeight()
+            .pointerInput(Unit) { detectTapGestures { } }
             .background(Brush.horizontalGradient(listOf(Color(0xD90B0F14), Color(0xF20B0F14))))
             .verticalScroll(rememberScrollState())
             .padding(28.dp),

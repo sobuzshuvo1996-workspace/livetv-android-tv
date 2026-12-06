@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -74,7 +77,7 @@ fun SettingsScreen(vm: TvViewModel, onBack: () -> Unit) {
         OutlinedTextField(
             value = text,
             onValueChange = { text = it },
-            modifier = Modifier.width(980.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = 980.dp),
             singleLine = true,
             placeholder = { Text("http://example.com/playlist.m3u") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
@@ -88,7 +91,7 @@ fun SettingsScreen(vm: TvViewModel, onBack: () -> Unit) {
             ),
         )
         Spacer(Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             FocusBox(onClick = { save(text) }, modifier = Modifier.focusRequester(saveRequester), focusedScale = 1.06f) {
                 Text("✔  Save & Reload", Modifier.padding(horizontal = 20.dp, vertical = 12.dp), color = TextPrimary, fontSize = 17.sp)
             }
@@ -107,7 +110,7 @@ fun SettingsScreen(vm: TvViewModel, onBack: () -> Unit) {
             fontSize = 14.sp, color = TextSecondary,
         )
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             presets.forEach { p ->
                 FocusBox(onClick = { text = p.urls }, focusedScale = 1.06f, selected = text.trim() == p.urls) {
                     Text(p.title, Modifier.padding(horizontal = 18.dp, vertical = 10.dp), color = TextPrimary, fontSize = 15.sp)
@@ -126,6 +129,7 @@ fun SettingsScreen(vm: TvViewModel, onBack: () -> Unit) {
         listOf(
             "▲ / ▼  or  CH+ / CH−   →  next / previous channel",
             "◀  or  OK   →  channel list & categories over the video",
+            "Phone: tap = channel list, tap right side = info, swipe up/down = change channel",
             "▶   →  stream info, video quality and audio track",
             "0–9   →  type a channel number to jump to it",
             "BACK   →  close panel; press twice to return to the channel grid",
