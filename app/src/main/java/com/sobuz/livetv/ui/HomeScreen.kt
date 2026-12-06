@@ -1,5 +1,9 @@
 package com.sobuz.livetv.ui
 
+import android.app.Activity
+import android.os.SystemClock
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,9 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,34 +28,56 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sobuz.livetv.Screen
 import com.sobuz.livetv.TvViewModel
 import com.sobuz.livetv.data.Category
-import com.sobuz.livetv.data.Channel
 import com.sobuz.livetv.data.ChannelRepository
 
 @Composable
-fun HomeScreen(vm: TvViewModel, onOpenSettings: () -> Unit) {
-    val list = remember(vm.channels, vm.homeCategory) { vm.channelsFor(vm.homeCategory) }
+fun HomeScreen(vm: TvViewModel) {
+    val context = LocalContext.current
+    var lastBack by remember { mutableLongStateOf(0L) }
+    BackHandler {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastBack < 2000) (context as? Activity)?.finish()
+        else {
+            lastBack = now
+            Toast.makeText(context, "Press BACK again to exit", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    if (vm.loading && vm.channels.isEmpty()) {
+        Splash()
+        return
+    }
+
+    val list = remember(vm.visibleChannels, vm.favorites, vm.recent, vm.homeCategory) { vm.channelsFor(vm.homeCategory) }
+    val counts = vm.counts
     val gridState = rememberLazyGridState()
     val tabRequester = remember { FocusRequester() }
     val lastRequester = remember { FocusRequester() }
     val lastIndex = remember(list, vm.lastPlayedUrl) { list.indexOfFirst { it.url == vm.lastPlayedUrl } }
 
-    // Initial focus: the last watched channel if visible, otherwise the category tabs.
-    LaunchedEffect(vm.loading) {
-        if (vm.loading) return@LaunchedEffect
+    // Initial focus: last watched channel if it is in this tab, otherwise the selected tab.
+    LaunchedEffect(Unit) {
         if (lastIndex >= 0) {
             runCatching { gridState.scrollToItem(lastIndex) }
             withFrameNanos { }
@@ -66,28 +90,33 @@ fun HomeScreen(vm: TvViewModel, onOpenSettings: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Bg)
-            .padding(horizontal = 48.dp, vertical = 24.dp)
+            .background(Brush.verticalGradient(listOf(Color(0xFF111A24), Bg, Bg)))
+            .padding(horizontal = 40.dp, vertical = 22.dp)
     ) {
+        // ---------- top bar ----------
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(14.dp).clip(CircleShape).background(LiveRed))
+            Box(Modifier.size(12.dp).clip(CircleShape).background(LiveRed))
             Spacer(Modifier.width(10.dp))
-            Text("AMAR LIVE TV", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
-            Spacer(Modifier.width(20.dp))
-            Text(statusText(vm), fontSize = 14.sp, color = TextSecondary, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            FocusBox(onClick = { vm.reload() }, focusedScale = 1.06f) {
-                Text("⟳  Refresh", Modifier.padding(horizontal = 18.dp, vertical = 10.dp), color = TextPrimary, fontSize = 16.sp)
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text("AMAR ", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Accent)
+                    Text("LIVE TV", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+                }
+                Text(statusText(vm), fontSize = 13.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Spacer(Modifier.width(14.dp))
-            FocusBox(onClick = onOpenSettings, focusedScale = 1.06f) {
-                Text("⚙  Settings", Modifier.padding(horizontal = 18.dp, vertical = 10.dp), color = TextPrimary, fontSize = 16.sp)
-            }
+            ClockText(fontSize = 18, showDate = true)
+            Spacer(Modifier.width(18.dp))
+            TvButton("🔍  Search") { vm.screen = Screen.SEARCH }
+            Spacer(Modifier.width(12.dp))
+            TvButton("⟳  Refresh") { vm.reload() }
+            Spacer(Modifier.width(12.dp))
+            TvButton("⚙  Settings") { vm.screen = Screen.SETTINGS }
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(14.dp))
 
+        // ---------- category tabs ----------
         LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(vertical = 8.dp, horizontal = 6.dp),
         ) {
             items(Category.entries, key = { it.name }) { cat ->
@@ -100,41 +129,52 @@ fun HomeScreen(vm: TvViewModel, onOpenSettings: () -> Unit) {
                     shape = RoundedCornerShape(24.dp),
                     modifier = if (sel) Modifier.focusRequester(tabRequester) else Modifier,
                 ) { focused ->
-                    Text(
-                        "${cat.label}  ${vm.countFor(cat)}",
-                        Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
-                        fontSize = 17.sp,
-                        fontWeight = if (sel || focused) FontWeight.Bold else FontWeight.Normal,
-                        color = if (sel || focused) TextPrimary else TextSecondary,
-                    )
+                    Row(Modifier.padding(horizontal = 20.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            cat.label, fontSize = 16.sp,
+                            fontWeight = if (sel || focused) FontWeight.Bold else FontWeight.Normal,
+                            color = if (sel || focused) TextPrimary else TextSecondary,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "${counts[cat] ?: 0}", fontSize = 12.sp, color = if (sel) Bg else TextSecondary,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (sel) Accent else CardBg)
+                                .padding(horizontal = 7.dp, vertical = 1.dp),
+                        )
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
 
-        when {
-            vm.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = Accent)
-                    Spacer(Modifier.height(12.dp))
-                    Text("Loading channels…", color = TextSecondary)
-                }
+        // ---------- channel grid ----------
+        if (list.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    when (vm.homeCategory) {
+                        Category.FAVORITES -> "No favorites yet.\nWhile watching, hold OK (or press ▶ in the channel list) → ★ Add to Favorites."
+                        Category.RECENT -> "Channels you watch will appear here."
+                        else -> "No channels here yet.\nCheck your internet or the playlist link in Settings."
+                    },
+                    color = TextSecondary, textAlign = TextAlign.Center, fontSize = 18.sp, lineHeight = 28.sp,
+                )
             }
-            list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No channels in this category.\nAdd a playlist link in Settings.",
-                    color = TextSecondary, textAlign = TextAlign.Center, fontSize = 18.sp)
-            }
-            else -> LazyVerticalGrid(
+        } else {
+            LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 170.dp),
                 state = gridState,
                 contentPadding = PaddingValues(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(22.dp),
-                verticalArrangement = Arrangement.spacedBy(22.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 itemsIndexed(list, key = { _, ch -> ch.key }) { index, ch ->
                     ChannelCard(
                         ch,
+                        favorite = ch.url in vm.favorites,
+                        offline = vm.isOffline(ch),
                         modifier = if (index == lastIndex) Modifier.focusRequester(lastRequester) else Modifier,
                         onClick = { vm.open(vm.homeCategory, ch) },
                     )
@@ -144,39 +184,37 @@ fun HomeScreen(vm: TvViewModel, onOpenSettings: () -> Unit) {
     }
 }
 
-private fun statusText(vm: TvViewModel): String {
-    val src = when (vm.source) {
-        ChannelRepository.Source.REMOTE -> "Online playlist"
-        ChannelRepository.Source.CACHE -> "Saved copy (offline)"
-        ChannelRepository.Source.BUILT_IN -> "Built-in sample list"
-    }
-    val err = vm.loadError?.let { "  ·  ⚠ $it" } ?: ""
-    return "${vm.channels.size} channels  ·  $src$err"
-}
-
 @Composable
-private fun ChannelCard(ch: Channel, modifier: Modifier, onClick: () -> Unit) {
-    FocusBox(onClick = onClick, modifier = modifier.fillMaxWidth().aspectRatio(16f / 10f)) { focused ->
-        Column(
-            Modifier.fillMaxSize().padding(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            ChannelLogo(ch.name, ch.logo, 52.dp, Modifier.fillMaxWidth().height(60.dp))
+private fun Splash() {
+    Box(
+        Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0xFF14273A), Bg))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(18.dp).clip(CircleShape).background(LiveRed))
+                Spacer(Modifier.width(14.dp))
+                Text("AMAR ", fontSize = 46.sp, fontWeight = FontWeight.ExtraBold, color = Accent)
+                Text("LIVE TV", fontSize = 46.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+            }
             Spacer(Modifier.height(8.dp))
-            Text(
-                ch.name,
-                fontSize = 15.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
-                color = TextPrimary,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                "%03d  ·  %s".format(ch.number, ch.primaryCategory.label),
-                fontSize = 11.sp, color = if (focused) Accent else TextSecondary, maxLines = 1,
-            )
+            Text("Bangla • India • Sports • News", fontSize = 16.sp, color = TextSecondary)
+            Spacer(Modifier.height(36.dp))
+            CircularProgressIndicator(color = Accent, strokeWidth = 3.dp, modifier = Modifier.size(40.dp))
+            Spacer(Modifier.height(14.dp))
+            Text("Loading channels…", color = TextSecondary, fontSize = 15.sp)
         }
     }
+}
+
+private fun statusText(vm: TvViewModel): String {
+    val src = when (vm.source) {
+        ChannelRepository.Source.REMOTE -> "Online"
+        ChannelRepository.Source.CACHE -> "Offline copy"
+        ChannelRepository.Source.BUILT_IN -> "Sample list"
+    }
+    val hidden = if (vm.hideOffline && vm.offline.isNotEmpty()) "  ·  ${vm.offline.size} offline hidden" else ""
+    val progress = vm.checkProgress?.let { "  ·  $it" } ?: ""
+    val err = vm.loadError?.let { "  ·  ⚠ $it" } ?: ""
+    return "${vm.visibleChannels.size} channels  ·  $src$hidden$progress$err"
 }

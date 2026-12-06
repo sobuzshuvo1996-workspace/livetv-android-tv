@@ -6,30 +6,19 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import okhttp3.Request
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 
-class ChannelRepository(private val context: Context) {
+class ChannelRepository(private val context: Context, private val prefs: Prefs) {
 
     enum class Source { REMOTE, CACHE, BUILT_IN }
 
     data class LoadResult(val channels: List<Channel>, val source: Source, val error: String?)
 
-    private val prefs = context.getSharedPreferences("livetv", Context.MODE_PRIVATE)
     private val cacheFile get() = File(context.filesDir, "playlist_cache.txt")
 
-    /** One or more playlist URLs, separated by new lines, spaces or semicolons. */
-    var playlistUrls: String
-        get() = prefs.getString("playlist_url", DEFAULT_PLAYLISTS) ?: DEFAULT_PLAYLISTS
-        set(value) = prefs.edit().putString("playlist_url", value.trim()).apply()
-
-    var lastChannelUrl: String?
-        get() = prefs.getString("last_channel", null)
-        set(value) = prefs.edit().putString("last_channel", value).apply()
-
     fun urlList(): List<String> =
-        playlistUrls.split('\n', ' ', ';', '\t').map { it.trim() }.filter { it.startsWith("http", true) }
+        prefs.playlistUrls.split('\n', ' ', ';', '\t').map { it.trim() }.filter { it.startsWith("http", true) }
 
     suspend fun load(): LoadResult = withContext(Dispatchers.IO) {
         val urls = urlList()
@@ -39,11 +28,10 @@ class ChannelRepository(private val context: Context) {
                 val texts = coroutineScope {
                     urls.map { u -> async { u to runCatching { download(u) }.getOrNull() } }.awaitAll()
                 }
-                val ok = texts.filter { it.second != null }
+                val ok = texts.filter { !it.second.isNullOrBlank() }
                 if (ok.isNotEmpty()) {
                     val channels = build(ok.map { it.first to it.second!! })
                     if (channels.isNotEmpty()) {
-                        // cache: store each source separated by a marker
                         cacheFile.writeText(ok.joinToString("\n") { "#LIVETV-SOURCE:${it.first}\n${it.second}" })
                         val failed = texts.size - ok.size
                         return@withContext LoadResult(
@@ -52,7 +40,7 @@ class ChannelRepository(private val context: Context) {
                         )
                     }
                     error = "Playlist has no playable channels"
-                } else error = "Could not download playlist (check link / internet)"
+                } else error = "Could not download playlist (check internet)"
             } catch (e: Exception) {
                 error = e.message ?: e.javaClass.simpleName
             }
@@ -93,35 +81,11 @@ class ChannelRepository(private val context: Context) {
         return PlaylistParser.toChannels(raws, hints)
     }
 
-    companion object {
-        /** Loaded automatically on first start (Bangladesh + India free-to-air lists from iptv-org). */
-        const val DEFAULT_PLAYLISTS =
-            "https://iptv-org.github.io/iptv/countries/bd.m3u https://iptv-org.github.io/iptv/countries/in.m3u"
-    }
-
-    private fun download(startUrl: String): String {
-        var url = startUrl
-        repeat(6) {
-            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15_000
-                readTimeout = 20_000
-                instanceFollowRedirects = false
-                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android TV) AmarLiveTV/1.0")
-                setRequestProperty("Accept", "*/*")
-            }
-            try {
-                val code = conn.responseCode
-                if (code in 300..399) {
-                    val loc = conn.getHeaderField("Location") ?: throw IllegalStateException("Bad redirect")
-                    url = URL(URL(url), loc).toString()
-                    return@repeat
-                }
-                if (code !in 200..299) throw IllegalStateException("HTTP $code")
-                return conn.inputStream.bufferedReader().use { it.readText() }
-            } finally {
-                conn.disconnect()
-            }
+    private fun download(url: String): String {
+        val req = Request.Builder().url(url).header("User-Agent", Net.UA).build()
+        Net.client.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) throw IllegalStateException("HTTP ${r.code}")
+            return r.body?.string() ?: ""
         }
-        throw IllegalStateException("Too many redirects")
     }
 }

@@ -66,6 +66,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -80,6 +81,11 @@ import com.sobuz.livetv.data.Category
 import com.sobuz.livetv.data.Channel
 import com.sobuz.livetv.player.PlayerController
 import com.sobuz.livetv.player.TrackOption
+import com.sobuz.livetv.player.StatusKind
+import com.sobuz.livetv.data.Aspect
+import com.sobuz.livetv.data.Quality
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.horizontalScroll
 import kotlinx.coroutines.delay
 
 private enum class Overlay { NONE, DRAWER, INFO }
@@ -93,6 +99,7 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
     var digits by remember { mutableStateOf("") }
     var lastBack by remember { mutableLongStateOf(0L) }
     val rootFocus = remember { FocusRequester() }
+    val okLong = remember { booleanArrayOf(false) }
     val buffering by controller.buffering.collectAsState()
     val status by controller.status.collectAsState()
     val channel = vm.currentChannel
@@ -137,6 +144,10 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
             digits.toIntOrNull()?.let { vm.jumpToNumber(it) }
             digits = ""
         }
+    }
+
+    LaunchedEffect(status?.kind) {
+        if (status?.kind == StatusKind.DEAD) showBanner = true
     }
 
     LaunchedEffect(overlay) {
@@ -201,14 +212,24 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
                 val code = e.nativeKeyEvent.keyCode
                 val isDown = e.type == KeyEventType.KeyDown
                 when (e.key) {
-                    Key.DirectionUp, Key.ChannelUp, Key.PageUp -> { if (isDown) vm.step(+1); true }
-                    Key.DirectionDown, Key.ChannelDown, Key.PageDown -> { if (isDown) vm.step(-1); true }
-                    // Open drawer on key-UP so the release doesn't "click" a channel in the drawer
-                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.DirectionLeft, Key.Menu, Key.Guide -> {
-                        if (!isDown) overlay = Overlay.DRAWER
+                    // ◀ ▶ (and ▲ ▼, CH-/CH+) change channel
+                    Key.DirectionLeft, Key.DirectionDown, Key.ChannelDown, Key.PageDown -> { if (isDown) vm.step(-1); true }
+                    Key.DirectionRight, Key.DirectionUp, Key.ChannelUp, Key.PageUp -> { if (isDown) vm.step(+1); true }
+                    // OK = channel list; hold OK = info & quality.
+                    // Panels open on key-UP so the release doesn't "click" an item inside them.
+                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
+                        if (isDown) {
+                            if (e.nativeKeyEvent.repeatCount > 0 && !okLong[0]) {
+                                okLong[0] = true
+                                overlay = Overlay.INFO
+                            }
+                        } else {
+                            if (okLong[0]) okLong[0] = false else overlay = Overlay.DRAWER
+                        }
                         true
                     }
-                    Key.DirectionRight, Key.Info -> { if (!isDown) overlay = Overlay.INFO; true }
+                    Key.Guide -> { if (!isDown) overlay = Overlay.DRAWER; true }
+                    Key.Menu, Key.Info -> { if (!isDown) overlay = Overlay.INFO; true }
                     else -> if (code in AndroidKeyEvent.KEYCODE_0..AndroidKeyEvent.KEYCODE_9) {
                         if (isDown && digits.length < 4) {
                             digits += (code - AndroidKeyEvent.KEYCODE_0).toString()
@@ -234,20 +255,43 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
                     player = controller.player
                 }
             },
+            update = { view ->
+                view.resizeMode = when (vm.aspect) {
+                    Aspect.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    Aspect.FILL -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+                    Aspect.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                }
+            },
             onRelease = { it.player = null },
             modifier = Modifier.fillMaxSize(),
         )
 
-        if (buffering || status != null) {
+        val st = status
+        if (st?.kind == StatusKind.DEAD) {
+            Column(
+                Modifier
+                    .align(Alignment.Center)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xE6101820))
+                    .padding(horizontal = 32.dp, vertical = 22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("⚠", color = Gold, fontSize = 34.sp)
+                Spacer(Modifier.height(6.dp))
+                Text(st.text, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(6.dp))
+                Text("◀ ▶  change channel     OK  channel list", color = TextSecondary, fontSize = 15.sp)
+            }
+        } else if (buffering || st != null) {
             Column(
                 Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                CircularProgressIndicator(color = Accent, strokeWidth = 4.dp, modifier = Modifier.size(56.dp))
-                status?.let {
+                CircularProgressIndicator(color = Accent, strokeWidth = 4.dp, modifier = Modifier.size(52.dp))
+                st?.let {
                     Spacer(Modifier.height(14.dp))
                     Text(
-                        it, color = Color.White, fontSize = 16.sp,
+                        it.text, color = Color.White, fontSize = 15.sp,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .background(Color.Black.copy(alpha = 0.6f))
@@ -262,7 +306,7 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
             enter = fadeIn(), exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            ChannelBanner(channel, digits, vm.playIndex + 1, vm.playList.size)
+            ChannelBanner(channel, digits, vm.playIndex + 1, vm.playList.size, vm.neighbour(-1)?.name, vm.neighbour(+1)?.name, vm.isFavorite(channel))
         }
 
         AnimatedVisibility(
@@ -271,7 +315,7 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
             exit = slideOutHorizontally { -it } + fadeOut(),
             modifier = Modifier.align(Alignment.CenterStart),
         ) {
-            ChannelDrawer(vm) { cat, ch ->
+            ChannelDrawer(vm, onInfo = { overlay = Overlay.INFO }) { cat, ch ->
                 vm.open(cat, ch)
                 overlay = Overlay.NONE
             }
@@ -283,48 +327,66 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
             exit = slideOutHorizontally { it } + fadeOut(),
             modifier = Modifier.align(Alignment.CenterEnd),
         ) {
-            if (channel != null) InfoPanel(controller, channel)
+            if (channel != null) InfoPanel(vm, controller, channel)
         }
     }
 }
 
 @Composable
-private fun ChannelBanner(channel: Channel?, digits: String, position: Int, total: Int) {
-    Row(
+private fun ChannelBanner(
+    channel: Channel?, digits: String, position: Int, total: Int,
+    prevName: String?, nextName: String?, favorite: Boolean,
+) {
+    Column(
         Modifier
-            .padding(bottom = 36.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Brush.horizontalGradient(listOf(Color(0xE6101820), Color(0xCC0B0F14))))
+            .padding(start = 32.dp, end = 32.dp, bottom = 30.dp)
+            .widthIn(max = 980.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xF0101820), Color(0xE00B0F14))))
             .padding(horizontal = 24.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
         if (digits.isNotEmpty()) {
-            Text("Go to channel  ", color = TextSecondary, fontSize = 20.sp)
-            Text(digits + "_", color = Accent, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-            return@Row
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Go to channel  ", color = TextSecondary, fontSize = 20.sp)
+                Text(digits + "_", color = Accent, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+            }
+            return@Column
         }
-        if (channel == null) return@Row
-        Text("%03d".format(channel.number), color = Accent, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.width(16.dp))
-        ChannelLogo(channel.name, channel.logo, 40.dp, Modifier.size(width = 64.dp, height = 44.dp))
-        Spacer(Modifier.width(16.dp))
-        Column {
-            Text(channel.name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(
-                "${channel.categoryLabel}   ·   $position / $total   ·   ▲▼/swipe change  ◀/OK/tap channels  ▶ info",
-                color = TextSecondary, fontSize = 13.sp, maxLines = 1,
-            )
+        if (channel == null) return@Column
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("%03d".format(channel.number), color = Accent, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(16.dp))
+            ChannelLogo(channel.name, channel.logo, 40.dp, Modifier.size(width = 64.dp, height = 44.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f, fill = false)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(channel.name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (favorite) Text("  ★", color = Gold, fontSize = 20.sp)
+                }
+                Text("${channel.categoryLabel}   ·   $position / $total", color = TextSecondary, fontSize = 13.sp, maxLines = 1)
+            }
+            Spacer(Modifier.width(18.dp))
+            Box(Modifier.size(9.dp).clip(CircleShape).background(LiveRed))
+            Text(" LIVE", color = LiveRed, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(18.dp))
+            ClockText(fontSize = 18)
         }
-        Spacer(Modifier.width(18.dp))
-        Box(Modifier.size(10.dp).clip(CircleShape).background(LiveRed))
-        Text(" LIVE", color = LiveRed, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("◀ " + (prevName ?: "–"), color = TextSecondary, fontSize = 13.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text("OK list  ·  hold OK info", color = TextSecondary.copy(alpha = 0.7f), fontSize = 12.sp)
+            Text((nextName ?: "–") + " ▶", color = TextSecondary, fontSize = 13.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
+        }
     }
 }
 
 @Composable
-private fun ChannelDrawer(vm: TvViewModel, onPick: (Category, Channel) -> Unit) {
+private fun ChannelDrawer(vm: TvViewModel, onInfo: () -> Unit, onPick: (Category, Channel) -> Unit) {
     var cat by remember { mutableStateOf(vm.playCategory) }
-    val list = remember(cat, vm.channels) { vm.channelsFor(cat) }
+    val list = remember(cat, vm.visibleChannels, vm.favorites, vm.recent) { vm.channelsFor(cat) }
     val listState = rememberLazyListState()
     val current = vm.currentChannel
     val currentRequester = remember { FocusRequester() }
@@ -352,6 +414,14 @@ private fun ChannelDrawer(vm: TvViewModel, onPick: (Category, Channel) -> Unit) 
             .padding(vertical = 24.dp, horizontal = 20.dp)
     ) {
         Column(Modifier.width(catWidth).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            FocusBox(
+                onClick = onInfo, focusedScale = 1.04f, contentAlignment = Alignment.CenterStart,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("ⓘ  Info & Quality", color = Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+            }
+            Spacer(Modifier.height(4.dp))
             Text("CATEGORIES", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
             Category.entries.forEach { c ->
@@ -365,7 +435,7 @@ private fun ChannelDrawer(vm: TvViewModel, onPick: (Category, Channel) -> Unit) 
                         .fillMaxWidth()
                         .then(if (c == cat) Modifier.focusRequester(catRequester) else Modifier),
                 ) {
-                    Text("${c.label}  (${vm.countFor(c)})", color = TextPrimary, fontSize = 16.sp,
+                    Text("${c.label}  (${vm.counts[c] ?: 0})", color = TextPrimary, fontSize = 16.sp,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
                 }
             }
@@ -398,6 +468,7 @@ private fun ChannelDrawer(vm: TvViewModel, onPick: (Category, Channel) -> Unit) 
                             Text(ch.name, color = TextPrimary, fontSize = 17.sp, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                                 fontWeight = if (focused || playing) FontWeight.Bold else FontWeight.Normal)
+                            if (ch.url in vm.favorites) Text("★ ", color = Gold, fontSize = 14.sp)
                             if (playing) Text("▶", color = LiveRed, fontSize = 14.sp)
                         }
                     }
@@ -409,7 +480,7 @@ private fun ChannelDrawer(vm: TvViewModel, onPick: (Category, Channel) -> Unit) 
 
 @OptIn(UnstableApi::class)
 @Composable
-private fun InfoPanel(controller: PlayerController, channel: Channel) {
+private fun InfoPanel(vm: TvViewModel, controller: PlayerController, channel: Channel) {
     val panelWidth = if (LocalConfiguration.current.screenWidthDp < 760) 340.dp else 440.dp
     val version by controller.tracksVersion.collectAsState()
     var tick by remember { mutableIntStateOf(0) }
@@ -437,19 +508,46 @@ private fun InfoPanel(controller: PlayerController, channel: Channel) {
         Spacer(Modifier.height(14.dp))
         stats.forEach { Text(it, color = TextPrimary, fontSize = 15.sp, modifier = Modifier.padding(vertical = 2.dp)) }
 
-        Spacer(Modifier.height(20.dp))
-        Text("VIDEO QUALITY", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        video.forEachIndexed { i, opt ->
-            OptionRow(opt, if (i == 0) Modifier.focusRequester(firstRequester) else Modifier) {
-                controller.select(C.TRACK_TYPE_VIDEO, opt)
-            }
+        Spacer(Modifier.height(18.dp))
+        val fav = vm.isFavorite(channel)
+        FocusBox(
+            onClick = { vm.toggleFavorite(channel) },
+            focusedScale = 1.03f, contentAlignment = Alignment.CenterStart,
+            modifier = Modifier.fillMaxWidth().focusRequester(firstRequester),
+        ) {
+            Text(if (fav) "★  Remove from Favorites" else "☆  Add to Favorites",
+                color = if (fav) Gold else TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
         }
+
+        Spacer(Modifier.height(18.dp))
+        Text("THIS STREAM", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        video.forEach { opt -> OptionRow(opt, Modifier) { controller.select(C.TRACK_TYPE_VIDEO, opt) } }
         if (audio.size > 1) {
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(18.dp))
             Text("AUDIO", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             audio.forEach { opt -> OptionRow(opt, Modifier) { controller.select(C.TRACK_TYPE_AUDIO, opt) } }
+        }
+
+        Spacer(Modifier.height(18.dp))
+        Text("QUALITY MODE (all channels)", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Quality.entries.forEach { q ->
+                OptionChip(q.label.substringBefore(" ("), selected = vm.quality == q) {
+                    vm.updateQuality(q); controller.applyQuality(q)
+                }
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        Text("SCREEN", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Aspect.entries.forEach { a ->
+                OptionChip(a.label, selected = vm.aspect == a) { vm.updateAspect(a) }
+            }
         }
         Spacer(Modifier.height(16.dp))
         Text("BACK to close", color = TextSecondary, fontSize = 12.sp)

@@ -20,11 +20,18 @@ No PC? Put the APK on a USB stick and open it with a file manager on the box (al
 ## Remote control
 | Key | Action |
 |---|---|
-| ▲ / ▼, CH+ / CH− | Next / previous channel |
-| ◀ or OK | Channel list + categories over the video |
-| ▶ | Stream info, video quality, audio track |
+| ◀ / ▶ (also ▲ / ▼, CH− / CH+) | Previous / next channel |
+| OK | Channel list + categories over the video |
+| Hold OK, MENU or INFO | Favorites, stream info, video quality, screen fit |
 | 0–9 | Type a channel number |
-| BACK | Close panel; press twice to go back to the channel grid |
+| BACK | Close panel; twice in player = channel grid; twice on home = exit |
+
+Phone: tap = channel list, tap right side = info, swipe up/down = change channel.
+
+## Features
+- Media3/ExoPlayer tuned for live HLS/DASH: fast start, adaptive bitrate, OkHttp connection reuse, auto-reconnect when the internet drops.
+- Dead links are detected in the background and hidden, so you don't land on channels that only spin.
+- Favorites, Recent, Search, channel-number jump, quality modes (Auto / Best / Data saver), screen fit (Fit / Stretch / Zoom), opens the last channel on start.
 
 ## Playlists
 Settings → paste one or more M3U/M3U8 links (separate with a space) → Save & Reload. Quick presets for the public iptv-org Bangladesh/India/Sports/News lists are included. Channels are sorted into All, Bangladeshi, Indian, Sports, News and Entertainment automatically. A JSON list (`[{"name","url","logo","group","country"}]`) also works. With no link, a built-in list of public test streams is used.

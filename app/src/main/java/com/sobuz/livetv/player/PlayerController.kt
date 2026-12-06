@@ -20,7 +20,9 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -29,9 +31,14 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import com.sobuz.livetv.data.Channel
+import com.sobuz.livetv.data.Net
+import com.sobuz.livetv.data.Quality
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.min
+
+enum class StatusKind { RETRYING, DEAD }
+data class PlayerStatus(val kind: StatusKind, val text: String)
 
 data class TrackOption(val label: String, val group: TrackGroup?, val index: Int, val selected: Boolean)
 
@@ -46,7 +53,7 @@ class PlayerController(context: Context) {
     private val handler = Handler(Looper.getMainLooper())
 
     private val bandwidthMeter = DefaultBandwidthMeter.Builder(appContext)
-        .setInitialBitrateEstimate(1_500_000L) // start at a modest rung -> first frame comes fast
+        .setInitialBitrateEstimate(2_500_000L) // good first picture without a slow start
         .build()
 
     private val trackSelector = DefaultTrackSelector(appContext).apply {
@@ -61,16 +68,14 @@ class PlayerController(context: Context) {
 
     private val loadControl = DefaultLoadControl.Builder()
         .setBufferDurationsMs(
-            /* minBufferMs = */ 12_000,
-            /* maxBufferMs = */ 40_000,
-            /* bufferForPlaybackMs = */ 1_000,
-            /* bufferForPlaybackAfterRebufferMs = */ 2_000,
+            /* minBufferMs = */ 20_000,
+            /* maxBufferMs = */ 60_000,
+            /* bufferForPlaybackMs = */ 1_500,
+            /* bufferForPlaybackAfterRebufferMs = */ 3_000,
         )
         .setPrioritizeTimeOverSizeThresholds(true)
         .setBackBuffer(0, false)
         .build()
-
-    private val errorPolicy = DefaultLoadErrorHandlingPolicy(/* minimumLoadableRetryCount = */ 8)
 
     val player: ExoPlayer = ExoPlayer.Builder(appContext, DefaultRenderersFactory(appContext).setEnableDecoderFallback(true))
         .setLoadControl(loadControl)
@@ -86,21 +91,28 @@ class PlayerController(context: Context) {
 
     private val _buffering = MutableStateFlow(false)
     val buffering: StateFlow<Boolean> = _buffering
-    private val _status = MutableStateFlow<String?>(null)
-    val status: StateFlow<String?> = _status
+    private val _status = MutableStateFlow<PlayerStatus?>(null)
+    val status: StateFlow<PlayerStatus?> = _status
+
+    /** Called when a channel never starts (dead link) so the app can hide it. */
+    var onDead: ((Channel) -> Unit)? = null
     private val _tracksVersion = MutableStateFlow(0)
     val tracksVersion: StateFlow<Int> = _tracksVersion
 
     private var current: Channel? = null
     private var retryCount = 0
+    private var everReady = false
     private val retryRunnable = Runnable { current?.let { prepare(it) } }
+    private val startWatchdog = Runnable { if (!everReady && current != null) scheduleRetry("no response") }
 
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(state: Int) {
             _buffering.value = state == Player.STATE_BUFFERING
             if (state == Player.STATE_READY) {
+                everReady = true
                 retryCount = 0
                 _status.value = null
+                handler.removeCallbacks(startWatchdog)
             }
             if (state == Player.STATE_ENDED && current != null) {
                 // live stream "ended" usually means the server dropped us: reconnect
@@ -125,9 +137,10 @@ class PlayerController(context: Context) {
         override fun onAvailable(network: Network) {
             handler.post {
                 val ch = current ?: return@post
+                if (_status.value?.kind == StatusKind.DEAD) return@post
                 if (player.playerError != null || player.playbackState == Player.STATE_IDLE || retryCount > 0) {
                     handler.removeCallbacks(retryRunnable)
-                    _status.value = "Network back – reconnecting…"
+                    _status.value = PlayerStatus(StatusKind.RETRYING, "Internet is back – reconnecting…")
                     prepare(ch)
                 }
             }
@@ -147,15 +160,22 @@ class PlayerController(context: Context) {
 
     fun play(channel: Channel) {
         handler.removeCallbacks(retryRunnable)
+        handler.removeCallbacks(startWatchdog)
         retryCount = 0
+        everReady = false
         _status.value = null
         current = channel
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().clearOverrides().build()
         prepare(channel)
     }
 
+    fun retryNow() {
+        current?.let { play(it) }
+    }
+
     fun stop() {
         handler.removeCallbacks(retryRunnable)
+        handler.removeCallbacks(startWatchdog)
         current = null
         _status.value = null
         player.stop()
@@ -172,10 +192,20 @@ class PlayerController(context: Context) {
     }
 
     private fun scheduleRetry(reason: String) {
-        if (current == null) return
+        val ch = current ?: return
+        handler.removeCallbacks(startWatchdog)
         retryCount++
+        if (!everReady && retryCount > 2) {
+            // Never started after 3 tries: treat as a dead link instead of buffering forever
+            handler.removeCallbacks(retryRunnable)
+            player.stop()
+            _buffering.value = false
+            _status.value = PlayerStatus(StatusKind.DEAD, "This channel is not available right now")
+            onDead?.invoke(ch)
+            return
+        }
         val delay = min(1_000L shl min(retryCount - 1, 4), 15_000L) // 1,2,4,8,15,15…
-        _status.value = "Connection problem ($reason) – retrying in ${delay / 1000}s (try $retryCount)"
+        _status.value = PlayerStatus(StatusKind.RETRYING, "Reconnecting… ($reason)")
         handler.removeCallbacks(retryRunnable)
         handler.postDelayed(retryRunnable, delay)
     }
@@ -183,15 +213,21 @@ class PlayerController(context: Context) {
     private fun prepare(ch: Channel) {
         val headers = HashMap<String, String>()
         ch.referrer?.let { headers["Referer"] = it; headers["Origin"] = it.trimEnd('/') }
-        val http = DefaultHttpDataSource.Factory()
-            .setUserAgent(ch.userAgent ?: DEFAULT_UA)
-            .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(8_000)
-            .setReadTimeoutMs(10_000)
-            .setKeepPostFor302Redirects(true)
+        val http = OkHttpDataSource.Factory(Net.client)
+            .setUserAgent(ch.userAgent ?: Net.UA)
             .setDefaultRequestProperties(headers)
+        val policy = object : DefaultLoadErrorHandlingPolicy(if (everReady) 10 else 2) {
+            override fun getRetryDelayMsFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
+                val e = info.exception
+                // A 4xx on a channel that never played is a dead link: fail fast
+                if (!everReady && e is HttpDataSource.InvalidResponseCodeException && e.responseCode in 400..499) {
+                    return C.TIME_UNSET
+                }
+                return super.getRetryDelayMsFor(info)
+            }
+        }
         val sourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(appContext, http))
-            .setLoadErrorHandlingPolicy(errorPolicy)
+            .setLoadErrorHandlingPolicy(policy)
 
         val item = MediaItem.Builder()
             .setUri(ch.url)
@@ -207,6 +243,18 @@ class PlayerController(context: Context) {
         player.setMediaSource(sourceFactory.createMediaSource(item))
         player.prepare()
         player.playWhenReady = true
+        if (!everReady) {
+            handler.removeCallbacks(startWatchdog)
+            handler.postDelayed(startWatchdog, 20_000)
+        }
+    }
+
+    fun applyQuality(q: Quality) {
+        val b = player.trackSelectionParameters.buildUpon()
+            .setForceHighestSupportedBitrate(q == Quality.HIGH)
+        if (q == Quality.SAVER) b.setMaxVideoSize(854, 480).setMaxVideoBitrate(1_500_000)
+        else b.clearVideoSizeConstraints().setMaxVideoBitrate(Int.MAX_VALUE)
+        player.trackSelectionParameters = b.build()
     }
 
     private fun mimeFor(url: String): String? {

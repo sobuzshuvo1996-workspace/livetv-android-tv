@@ -34,6 +34,23 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.style.TextOverflow
+import com.sobuz.livetv.data.Channel
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * D-pad friendly focusable surface: grows and glows when focused.
@@ -110,5 +127,78 @@ fun ChannelLogo(name: String, logo: String?, size: Dp, modifier: Modifier = Modi
                 onError = { loaded = false },
             )
         }
+    }
+}
+
+/** Grid card used on Home and Search. */
+@Composable
+fun ChannelCard(
+    ch: Channel,
+    favorite: Boolean,
+    offline: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    FocusBox(onClick = onClick, modifier = modifier.fillMaxWidth().aspectRatio(16f / 10f)) { focused ->
+        Column(
+            Modifier.fillMaxSize().padding(10.dp).alpha(if (offline) 0.45f else 1f),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            ChannelLogo(ch.name, ch.logo, 50.dp, Modifier.fillMaxWidth().height(58.dp))
+            Spacer(Modifier.height(8.dp))
+            Text(
+                ch.name, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
+                color = TextPrimary, textAlign = TextAlign.Center,
+            )
+            Text(
+                if (offline) "%03d  ·  offline".format(ch.number)
+                else "%03d  ·  %s".format(ch.number, ch.primaryCategory.label),
+                fontSize = 11.sp, color = if (focused) Accent else TextSecondary, maxLines = 1,
+            )
+        }
+        if (favorite) {
+            Text("★", color = Gold, fontSize = 18.sp, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp))
+        }
+    }
+}
+
+/** Small selectable chip used for settings choices. */
+@Composable
+fun OptionChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    FocusBox(onClick = onClick, selected = selected, focusedScale = 1.06f, shape = RoundedCornerShape(22.dp), modifier = modifier) { focused ->
+        Row(Modifier.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (selected) {
+                Text("✓ ", color = Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
+            Text(label, color = if (selected || focused) TextPrimary else TextSecondary, fontSize = 15.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+        }
+    }
+}
+
+/** Plain button with an icon character and a label. */
+@Composable
+fun TvButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    FocusBox(onClick = onClick, focusedScale = 1.06f, modifier = modifier) {
+        Text(label, Modifier.padding(horizontal = 18.dp, vertical = 10.dp), color = TextPrimary, fontSize = 16.sp)
+    }
+}
+
+/** Live clock, updates every few seconds. */
+@Composable
+fun ClockText(fontSize: Int = 18, showDate: Boolean = false) {
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) { value = System.currentTimeMillis(); delay(5_000) }
+    }
+    val time = remember(now) { SimpleDateFormat("hh:mm a", Locale.US).format(Date(now)) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (showDate) {
+            val date = remember(now) { SimpleDateFormat("EEE, d MMM", Locale.US).format(Date(now)) }
+            Text(date, color = TextSecondary, fontSize = (fontSize - 4).sp)
+            Spacer(Modifier.width(10.dp))
+        }
+        Text(time, color = TextPrimary, fontSize = fontSize.sp, fontWeight = FontWeight.SemiBold)
     }
 }

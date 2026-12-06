@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 
 val Accent = Color(0xFF00B4FF)
 val LiveRed = Color(0xFFFF3B30)
+val Gold = Color(0xFFFFC233)
 val Bg = Color(0xFF0B0F14)
 val CardBg = Color(0xFF161D26)
 val CardFocused = Color(0xFF1F3446)

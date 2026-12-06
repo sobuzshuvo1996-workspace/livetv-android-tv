@@ -1,12 +1,14 @@
 package com.sobuz.livetv.data
 
-enum class Category(val label: String) {
+enum class Category(val label: String, val special: Boolean = false) {
     ALL("All Channels"),
+    FAVORITES("★ Favorites", special = true),
     BANGLADESHI("Bangladeshi"),
     INDIAN("Indian"),
     SPORTS("Sports"),
     NEWS("News"),
     ENTERTAINMENT("Entertainment"),
+    RECENT("Recent", special = true),
 }
 
 data class Channel(
@@ -26,5 +28,5 @@ data class Channel(
             .firstOrNull { it in categories } ?: Category.ENTERTAINMENT
 
     val categoryLabel: String
-        get() = categories.filter { it != Category.ALL }.joinToString(" · ") { it.label }
+        get() = categories.filter { it != Category.ALL && !it.special }.joinToString(" · ") { it.label }
 }
