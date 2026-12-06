@@ -1,5 +1,6 @@
 package com.sobuz.livetv.ui
 
+import android.app.Activity
 import android.os.SystemClock
 import android.view.KeyEvent as AndroidKeyEvent
 import android.widget.Toast
@@ -12,6 +13,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -58,15 +63,13 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -76,16 +79,17 @@ import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import com.sobuz.livetv.Screen
 import com.sobuz.livetv.TvViewModel
+import com.sobuz.livetv.data.Aspect
 import com.sobuz.livetv.data.Category
 import com.sobuz.livetv.data.Channel
-import com.sobuz.livetv.player.PlayerController
-import com.sobuz.livetv.player.TrackOption
-import com.sobuz.livetv.player.StatusKind
-import com.sobuz.livetv.data.Aspect
+import com.sobuz.livetv.data.Programme
 import com.sobuz.livetv.data.Quality
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.horizontalScroll
+import com.sobuz.livetv.data.nowAndNext
+import com.sobuz.livetv.player.PlayerController
+import com.sobuz.livetv.player.StatusKind
+import com.sobuz.livetv.player.TrackOption
 import kotlinx.coroutines.delay
 
 private enum class Overlay { NONE, DRAWER, INFO }
@@ -102,21 +106,56 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
     val okLong = remember { booleanArrayOf(false) }
     val buffering by controller.buffering.collectAsState()
     val status by controller.status.collectAsState()
+    val paused by controller.paused.collectAsState()
+    val readyCount by controller.readyCount.collectAsState()
     val channel = vm.currentChannel
+    val locked = channel != null && vm.isLocked(channel)
     val swipeThreshold = with(LocalDensity.current) { 70.dp.toPx() }
 
-    // Play (debounced so holding UP/DOWN doesn't open every stream on the way)
-    LaunchedEffect(vm.playIndex, vm.playList) {
+    // ---------- play the selected channel (debounced so holding ◀ ▶ doesn't open every stream) ----------
+    LaunchedEffect(vm.playIndex, vm.playList, locked) {
         val ch = vm.currentChannel ?: return@LaunchedEffect
         showBanner = true
+        if (locked) { controller.stop(); return@LaunchedEffect }
         delay(180)
-        controller.play(ch)
+        controller.play(ch, vm.orderedStreams(ch))
         vm.rememberPlayed(ch)
-        delay(4000)
+        delay(3000)
+        controller.warmUp(listOfNotNull(vm.neighbour(+1), vm.neighbour(-1)))
+        delay(2000)
         showBanner = false
     }
 
-    // Stop when leaving the player; pause network use when the app goes to background
+    // A channel started → reset the auto-skip counter
+    LaunchedEffect(readyCount) { vm.autoSkipCount = 0 }
+
+    // Dead channel → show the banner, and auto-skip in the last direction
+    LaunchedEffect(status?.kind) {
+        if (status?.kind == StatusKind.DEAD) {
+            showBanner = true
+            if (vm.autoSkip && vm.autoSkipCount < 15 && overlay == Overlay.NONE) {
+                delay(2500)
+                vm.autoSkipCount++
+                vm.step(vm.lastDirection)
+            }
+        }
+    }
+
+    // Sleep timer
+    LaunchedEffect(vm.sleepAt) {
+        val at = vm.sleepAt ?: return@LaunchedEffect
+        val warnAt = at - 60_000
+        if (warnAt > System.currentTimeMillis()) {
+            delay(warnAt - System.currentTimeMillis())
+            Toast.makeText(context, tr("Sleep timer: stopping in 1 minute", "স্লিপ টাইমার: ১ মিনিট পর বন্ধ হবে"), Toast.LENGTH_LONG).show()
+        }
+        delay((at - System.currentTimeMillis()).coerceAtLeast(0))
+        vm.sleepAt = null
+        controller.stop()
+        (context as? Activity)?.finish()
+    }
+
+    // Stop when leaving the player; stop network use in the background
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         var stoppedInBackground = false
@@ -125,7 +164,7 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
                 Lifecycle.Event.ON_STOP -> { controller.stop(); stoppedInBackground = true }
                 Lifecycle.Event.ON_START -> if (stoppedInBackground) {
                     stoppedInBackground = false
-                    vm.currentChannel?.let { controller.play(it) }
+                    vm.currentChannel?.let { if (!vm.isLocked(it)) controller.play(it, vm.orderedStreams(it)) }
                 }
                 else -> Unit
             }
@@ -146,27 +185,23 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
         }
     }
 
-    LaunchedEffect(status?.kind) {
-        if (status?.kind == StatusKind.DEAD) showBanner = true
-    }
-
-    LaunchedEffect(overlay) {
-        if (overlay == Overlay.NONE) {
+    LaunchedEffect(overlay, locked) {
+        if (overlay == Overlay.NONE && !locked) {
             withFrameNanos { }
             runCatching { rootFocus.requestFocus() }
         }
     }
 
-    BackHandler {
+    BackHandler(enabled = !locked) {
         if (overlay != Overlay.NONE) {
             overlay = Overlay.NONE
         } else {
             val now = SystemClock.uptimeMillis()
             if (now - lastBack < 2000) {
-                vm.screen = com.sobuz.livetv.Screen.HOME
+                vm.screen = Screen.HOME
             } else {
                 lastBack = now
-                Toast.makeText(context, "Press BACK again to return to the channel list", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr("Press BACK again for the channel list", "চ্যানেল তালিকায় যেতে আবার BACK চাপুন"), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -175,8 +210,7 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
         Modifier
             .fillMaxSize()
             .background(Color.Black)
-            // Touch (phones): tap left/centre = channel list, tap right third = info,
-            // tap while a panel is open = close it, swipe up/down = next/previous channel.
+            // Touch (phones): tap = channel list, tap right third = info, swipe up/down = change channel
             .pointerInput(Unit) {
                 detectTapGestures { pos ->
                     overlay = when {
@@ -200,23 +234,23 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
                 )
             }
             .onPreviewKeyEvent { e ->
-                if (overlay != Overlay.NONE) {
-                    // Channel +/- still work while a panel is open
-                    if (e.type == KeyEventType.KeyDown) when (e.key) {
-                        Key.ChannelUp -> { vm.step(+1); return@onPreviewKeyEvent true }
-                        Key.ChannelDown -> { vm.step(-1); return@onPreviewKeyEvent true }
-                        else -> Unit
-                    }
-                    return@onPreviewKeyEvent false
-                }
-                val code = e.nativeKeyEvent.keyCode
                 val isDown = e.type == KeyEventType.KeyDown
+                // Media keys work everywhere
                 when (e.key) {
-                    // ◀ ▶ (and ▲ ▼, CH-/CH+) change channel
-                    Key.DirectionLeft, Key.DirectionDown, Key.ChannelDown, Key.PageDown -> { if (isDown) vm.step(-1); true }
-                    Key.DirectionRight, Key.DirectionUp, Key.ChannelUp, Key.PageUp -> { if (isDown) vm.step(+1); true }
-                    // OK = channel list; hold OK = info & quality.
-                    // Panels open on key-UP so the release doesn't "click" an item inside them.
+                    Key.MediaPlayPause, Key.MediaPlay, Key.MediaPause -> { if (isDown) controller.togglePause(); return@onPreviewKeyEvent true }
+                    Key.MediaRewind -> { if (isDown) controller.seekBy(-15_000); return@onPreviewKeyEvent true }
+                    Key.MediaFastForward -> { if (isDown) controller.seekBy(15_000); return@onPreviewKeyEvent true }
+                    Key.ChannelUp -> { if (isDown) vm.step(+1); return@onPreviewKeyEvent true }
+                    Key.ChannelDown -> { if (isDown) vm.step(-1); return@onPreviewKeyEvent true }
+                    else -> Unit
+                }
+                if (overlay != Overlay.NONE || locked) return@onPreviewKeyEvent false
+                val code = e.nativeKeyEvent.keyCode
+                when (e.key) {
+                    // ◀ ▶ (and ▲ ▼) change channel
+                    Key.DirectionLeft, Key.DirectionDown, Key.PageDown -> { if (isDown) vm.step(-1); true }
+                    Key.DirectionRight, Key.DirectionUp, Key.PageUp -> { if (isDown) vm.step(+1); true }
+                    // OK = channel list; hold OK = info & options (opened on key-UP so the release doesn't click inside)
                     Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
                         if (isDown) {
                             if (e.nativeKeyEvent.repeatCount > 0 && !okLong[0]) {
@@ -224,7 +258,9 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
                                 overlay = Overlay.INFO
                             }
                         } else {
-                            if (okLong[0]) okLong[0] = false else overlay = Overlay.DRAWER
+                            if (okLong[0]) okLong[0] = false
+                            else if (paused) controller.togglePause()
+                            else overlay = Overlay.DRAWER
                         }
                         true
                     }
@@ -246,7 +282,6 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
             factory = { ctx ->
                 PlayerView(ctx).apply {
                     useController = false
-                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                     setShutterBackgroundColor(android.graphics.Color.BLACK)
                     setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
                     keepScreenOn = true
@@ -266,27 +301,29 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
             modifier = Modifier.fillMaxSize(),
         )
 
+        if (vm.inPip) return@Box  // picture-in-picture: video only
+
         val st = status
-        if (st?.kind == StatusKind.DEAD) {
-            Column(
-                Modifier
-                    .align(Alignment.Center)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xE6101820))
-                    .padding(horizontal = 32.dp, vertical = 22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+        when {
+            locked -> Unit
+            st?.kind == StatusKind.DEAD -> CenterCard {
                 Text("⚠", color = Gold, fontSize = 34.sp)
                 Spacer(Modifier.height(6.dp))
-                Text(st.text, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr(st.text, "এই চ্যানেলটি এখন চালু নেই"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
-                Text("◀ ▶  change channel     OK  channel list", color = TextSecondary, fontSize = 15.sp)
+                Text(
+                    if (vm.autoSkip) tr("Skipping to the next channel…", "পরের চ্যানেলে যাচ্ছে…")
+                    else tr("◀ ▶  change channel     OK  channel list", "◀ ▶  চ্যানেল বদল     OK  চ্যানেল তালিকা"),
+                    color = TextSecondary, fontSize = 15.sp,
+                )
             }
-        } else if (buffering || st != null) {
-            Column(
-                Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            paused -> CenterCard {
+                Text("⏸", color = Color.White, fontSize = 34.sp)
+                Text(tr("Paused", "থামানো আছে"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("OK / ⏯ resume  ·  hold OK for live controls", "OK / ⏯ চালু  ·  লাইভ কন্ট্রোলের জন্য OK চেপে ধরুন"),
+                    color = TextSecondary, fontSize = 14.sp)
+            }
+            buffering || st != null -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 CircularProgressIndicator(color = Accent, strokeWidth = 4.dp, modifier = Modifier.size(52.dp))
                 st?.let {
                     Spacer(Modifier.height(14.dp))
@@ -302,11 +339,11 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
         }
 
         AnimatedVisibility(
-            visible = (showBanner || digits.isNotEmpty()) && overlay == Overlay.NONE,
+            visible = (showBanner || digits.isNotEmpty() || paused) && overlay == Overlay.NONE && !locked,
             enter = fadeIn(), exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            ChannelBanner(channel, digits, vm.playIndex + 1, vm.playList.size, vm.neighbour(-1)?.name, vm.neighbour(+1)?.name, vm.isFavorite(channel))
+            ChannelBanner(vm, controller, channel, digits)
         }
 
         AnimatedVisibility(
@@ -327,34 +364,67 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
             exit = slideOutHorizontally { it } + fadeOut(),
             modifier = Modifier.align(Alignment.CenterEnd),
         ) {
-            if (channel != null) InfoPanel(vm, controller, channel)
+            if (channel != null) InfoPanel(vm, controller, channel) { overlay = Overlay.NONE }
+        }
+
+        if (locked && channel != null) {
+            PinDialog(
+                title = tr("Locked channel", "লক করা চ্যানেল"),
+                subtitle = channel.name,
+                onSubmit = { if (vm.checkPin(it)) null else tr("Wrong PIN", "ভুল পিন") },
+                onCancel = { vm.screen = Screen.HOME },
+            )
         }
     }
 }
 
 @Composable
-private fun ChannelBanner(
-    channel: Channel?, digits: String, position: Int, total: Int,
-    prevName: String?, nextName: String?, favorite: Boolean,
-) {
+private fun CenterCard(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0xE6101820))
+                .padding(horizontal = 32.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) { content() }
+    }
+}
+
+private fun mmss(ms: Long): String {
+    val s = ms / 1000
+    return "%d:%02d".format(s / 60, s % 60)
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+private fun ChannelBanner(vm: TvViewModel, controller: PlayerController, channel: Channel?, digits: String) {
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { delay(1000); tick++ } }
+    val behind = remember(tick) { controller.behindLiveMs() }
+    val (now, next) = remember(channel, vm.epg, tick / 30) { vm.programmesFor(channel).nowAndNext() }
+    val prevName = vm.neighbour(-1)?.name
+    val nextName = vm.neighbour(+1)?.name
+
     Column(
         Modifier
             .padding(start = 32.dp, end = 32.dp, bottom = 30.dp)
-            .widthIn(max = 980.dp)
+            .widthIn(max = 1000.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(Brush.horizontalGradient(listOf(Color(0xF0101820), Color(0xE00B0F14))))
             .padding(horizontal = 24.dp, vertical = 14.dp),
     ) {
         if (digits.isNotEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Go to channel  ", color = TextSecondary, fontSize = 20.sp)
+                Text(tr("Go to channel  ", "চ্যানেল নম্বর  "), color = TextSecondary, fontSize = 20.sp)
                 Text(digits + "_", color = Accent, fontSize = 34.sp, fontWeight = FontWeight.Bold)
             }
             return@Column
         }
         if (channel == null) return@Column
+        val numText = if (vm.playCategory == Category.FAVORITES) "★%d".format(vm.playIndex + 1) else "%03d".format(channel.number)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("%03d".format(channel.number), color = Accent, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Text(numText, color = Accent, fontSize = 30.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(16.dp))
             ChannelLogo(channel.name, channel.logo, 40.dp, Modifier.size(width = 64.dp, height = 44.dp))
             Spacer(Modifier.width(16.dp))
@@ -362,23 +432,55 @@ private fun ChannelBanner(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(channel.name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (favorite) Text("  ★", color = Gold, fontSize = 20.sp)
+                    if (vm.isFavorite(channel)) Text("  ★", color = Gold, fontSize = 20.sp)
                 }
-                Text("${channel.categoryLabel}   ·   $position / $total", color = TextSecondary, fontSize = 13.sp, maxLines = 1)
+                Text("${channel.categoryText()}   ·   ${vm.playIndex + 1} / ${vm.playList.size}",
+                    color = TextSecondary, fontSize = 13.sp, maxLines = 1)
             }
             Spacer(Modifier.width(18.dp))
-            Box(Modifier.size(9.dp).clip(CircleShape).background(LiveRed))
-            Text(" LIVE", color = LiveRed, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            if (behind > 3000) {
+                Text("−" + mmss(behind), color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            } else {
+                Box(Modifier.size(9.dp).clip(CircleShape).background(LiveRed))
+                Text(" LIVE", color = LiveRed, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
             Spacer(Modifier.width(18.dp))
             ClockText(fontSize = 18)
+        }
+        if (now != null || next != null) {
+            Spacer(Modifier.height(8.dp))
+            EpgLine(now, next)
         }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("◀ " + (prevName ?: "–"), color = TextSecondary, fontSize = 13.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text("OK list  ·  hold OK info", color = TextSecondary.copy(alpha = 0.7f), fontSize = 12.sp)
+            Text(tr("OK list  ·  hold OK options", "OK তালিকা  ·  OK চেপে ধরুন: অপশন"), color = TextSecondary.copy(alpha = 0.7f), fontSize = 12.sp)
             Text((nextName ?: "–") + " ▶", color = TextSecondary, fontSize = 13.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
+        }
+    }
+}
+
+@Composable
+private fun EpgLine(now: Programme?, next: Programme?) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (now != null) {
+            val total = (now.stop - now.start).coerceAtLeast(1)
+            val progress = ((System.currentTimeMillis() - now.start).toFloat() / total).coerceIn(0f, 1f)
+            Text(tr("NOW ", "এখন "), color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(now.title, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false))
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.width(80.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF2A3644))) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(Accent))
+            }
+            Spacer(Modifier.width(16.dp))
+        }
+        if (next != null) {
+            Text(tr("NEXT ", "পরে ") + timeText(next.start) + "  ", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(next.title, color = TextSecondary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false))
         }
     }
 }
@@ -393,7 +495,8 @@ private fun ChannelDrawer(vm: TvViewModel, onInfo: () -> Unit, onPick: (Category
     val catRequester = remember { FocusRequester() }
     val small = LocalConfiguration.current.screenWidthDp < 760
     val catWidth = if (small) 170.dp else 210.dp
-    val listWidth = if (small) 330.dp else 440.dp
+    val listWidth = if (small) 330.dp else 460.dp
+    val now = remember { System.currentTimeMillis() }
 
     LaunchedEffect(Unit) {
         val idx = list.indexOfFirst { it.key == current?.key }
@@ -414,15 +517,12 @@ private fun ChannelDrawer(vm: TvViewModel, onInfo: () -> Unit, onPick: (Category
             .padding(vertical = 24.dp, horizontal = 20.dp)
     ) {
         Column(Modifier.width(catWidth).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            FocusBox(
-                onClick = onInfo, focusedScale = 1.04f, contentAlignment = Alignment.CenterStart,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("ⓘ  Info & Quality", color = Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+            FocusBox(onClick = onInfo, focusedScale = 1.04f, contentAlignment = Alignment.CenterStart, modifier = Modifier.fillMaxWidth()) {
+                Text(tr("ⓘ  Options", "ⓘ  অপশন"), color = Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
             }
             Spacer(Modifier.height(4.dp))
-            Text("CATEGORIES", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            Text(tr("CATEGORIES", "ক্যাটাগরি"), color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
             Category.entries.forEach { c ->
                 FocusBox(
@@ -431,45 +531,47 @@ private fun ChannelDrawer(vm: TvViewModel, onInfo: () -> Unit, onPick: (Category
                     selected = c == cat,
                     focusedScale = 1.04f,
                     contentAlignment = Alignment.CenterStart,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (c == cat) Modifier.focusRequester(catRequester) else Modifier),
+                    modifier = Modifier.fillMaxWidth().then(if (c == cat) Modifier.focusRequester(catRequester) else Modifier),
                 ) {
-                    Text("${c.label}  (${vm.counts[c] ?: 0})", color = TextPrimary, fontSize = 16.sp,
+                    Text("${c.title}  (${vm.counts[c] ?: 0})", color = TextPrimary, fontSize = 16.sp,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
                 }
             }
         }
         Spacer(Modifier.width(18.dp))
         Column(Modifier.width(listWidth)) {
-            Text("${cat.label.uppercase()}  ·  ${list.size}", color = TextSecondary, fontSize = 13.sp,
+            Text("${cat.title.uppercase()}  ·  ${list.size}", color = TextSecondary, fontSize = 13.sp,
                 fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp, bottom = 12.dp))
             LazyColumn(
                 state = listState,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
             ) {
-                itemsIndexed(list, key = { _, ch -> ch.key }) { _, ch ->
+                itemsIndexed(list, key = { _, ch -> ch.key }) { i, ch ->
                     val playing = ch.key == current?.key
+                    val nowTitle = vm.epg[ch.url]?.nowAndNext(now)?.first?.title
                     FocusBox(
                         onClick = { onPick(cat, ch) },
                         selected = playing,
                         focusedScale = 1.03f,
                         contentAlignment = Alignment.CenterStart,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(if (playing) Modifier.focusRequester(currentRequester) else Modifier),
+                        modifier = Modifier.fillMaxWidth().then(if (playing) Modifier.focusRequester(currentRequester) else Modifier),
                     ) { focused ->
                         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("%03d".format(ch.number), color = if (focused) Accent else TextSecondary,
-                                fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(44.dp))
+                            Text(if (cat == Category.FAVORITES) "★${i + 1}" else "%03d".format(ch.number),
+                                color = if (focused) Accent else TextSecondary,
+                                fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(46.dp))
                             ChannelLogo(ch.name, ch.logo, 28.dp, Modifier.size(width = 46.dp, height = 32.dp))
                             Spacer(Modifier.width(12.dp))
-                            Text(ch.name, color = TextPrimary, fontSize = 17.sp, maxLines = 1,
-                                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                                fontWeight = if (focused || playing) FontWeight.Bold else FontWeight.Normal)
-                            if (ch.url in vm.favorites) Text("★ ", color = Gold, fontSize = 14.sp)
-                            if (playing) Text("▶", color = LiveRed, fontSize = 14.sp)
+                            Column(Modifier.weight(1f)) {
+                                Text(ch.name, color = TextPrimary, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    fontWeight = if (focused || playing) FontWeight.Bold else FontWeight.Normal)
+                                if (nowTitle != null) Text(nowTitle, color = TextSecondary, fontSize = 12.sp, maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis)
+                            }
+                            if (vm.isLocked(ch)) Text("🔒", fontSize = 13.sp)
+                            if (ch.url in vm.favorites) Text(" ★", color = Gold, fontSize = 14.sp)
+                            if (playing) Text(" ▶", color = LiveRed, fontSize = 14.sp)
                         }
                     }
                 }
@@ -478,18 +580,37 @@ private fun ChannelDrawer(vm: TvViewModel, onInfo: () -> Unit, onPick: (Category
     }
 }
 
+@Composable
+private fun SectionTitle(text: String) {
+    Spacer(Modifier.height(18.dp))
+    Text(text, color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    Spacer(Modifier.height(8.dp))
+}
+
+@Composable
+private fun ActionRow(label: String, modifier: Modifier = Modifier, color: Color = TextPrimary, onClick: () -> Unit) {
+    FocusBox(onClick = onClick, focusedScale = 1.03f, contentAlignment = Alignment.CenterStart,
+        modifier = modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+        Text(label, color = color, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp))
+    }
+}
+
 @OptIn(UnstableApi::class)
 @Composable
-private fun InfoPanel(vm: TvViewModel, controller: PlayerController, channel: Channel) {
-    val panelWidth = if (LocalConfiguration.current.screenWidthDp < 760) 340.dp else 440.dp
+private fun InfoPanel(vm: TvViewModel, controller: PlayerController, channel: Channel, close: () -> Unit) {
     val version by controller.tracksVersion.collectAsState()
+    val paused by controller.paused.collectAsState()
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(1000); tick++ } }
     val stats = remember(version, tick) { controller.statsLines() }
     val video = remember(version) { controller.videoOptions() }
     val audio = remember(version) { controller.audioOptions() }
+    val (now, next) = remember(channel, vm.epg) { vm.programmesFor(channel).nowAndNext() }
     val firstRequester = remember { FocusRequester() }
+    var askPin by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { withFrameNanos { }; runCatching { firstRequester.requestFocus() } }
+    val panelWidth = if (LocalConfiguration.current.screenWidthDp < 760) 360.dp else 460.dp
 
     Column(
         Modifier
@@ -498,73 +619,105 @@ private fun InfoPanel(vm: TvViewModel, controller: PlayerController, channel: Ch
             .pointerInput(Unit) { detectTapGestures { } }
             .background(Brush.horizontalGradient(listOf(Color(0xD90B0F14), Color(0xF20B0F14))))
             .verticalScroll(rememberScrollState())
-            .padding(28.dp),
+            .padding(26.dp),
     ) {
-        Text("STREAM INFO", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(10.dp))
-        Text(channel.name, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Text("Channel %03d  ·  %s".format(channel.number, channel.categoryLabel), color = Accent, fontSize = 14.sp)
-        if (channel.group.isNotBlank()) Text("Group: ${channel.group}", color = TextSecondary, fontSize = 13.sp)
-        Spacer(Modifier.height(14.dp))
-        stats.forEach { Text(it, color = TextPrimary, fontSize = 15.sp, modifier = Modifier.padding(vertical = 2.dp)) }
+        Text(channel.name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Channel", "চ্যানেল") + " %03d  ·  %s".format(channel.number, channel.categoryText()), color = Accent, fontSize = 14.sp)
+        if (now != null) {
+            Spacer(Modifier.height(10.dp))
+            Text(tr("NOW  ", "এখন  ") + timeText(now.start) + " – " + timeText(now.stop), color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(now.title, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            now.desc?.let { Text(it, color = TextSecondary, fontSize = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+        }
+        if (next != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(tr("NEXT  ", "পরে  ") + timeText(next.start) + "   " + next.title, color = TextSecondary, fontSize = 13.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
 
-        Spacer(Modifier.height(18.dp))
+        SectionTitle(tr("LIVE", "লাইভ"))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TvButton(if (paused) tr("▶ Play", "▶ চালু") else tr("⏸ Pause", "⏸ থামান"), Modifier.focusRequester(firstRequester)) { controller.togglePause() }
+            TvButton("⏪ 15s") { controller.seekBy(-15_000) }
+            TvButton("⏩ 15s") { controller.seekBy(15_000) }
+            TvButton(tr("● Live", "● লাইভ"), color = LiveRed) { controller.goLive() }
+        }
+
+        SectionTitle(tr("CHANNEL", "চ্যানেল"))
         val fav = vm.isFavorite(channel)
-        FocusBox(
-            onClick = { vm.toggleFavorite(channel) },
-            focusedScale = 1.03f, contentAlignment = Alignment.CenterStart,
-            modifier = Modifier.fillMaxWidth().focusRequester(firstRequester),
-        ) {
-            Text(if (fav) "★  Remove from Favorites" else "☆  Add to Favorites",
-                color = if (fav) Gold else TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
+        ActionRow(if (fav) tr("★  Remove from Favorites", "★  প্রিয় থেকে সরান") else tr("☆  Add to Favorites", "☆  প্রিয়তে যোগ করুন"),
+            color = if (fav) Gold else TextPrimary) { vm.toggleFavorite(channel) }
+        if (fav) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TvButton(tr("▲ Move up", "▲ উপরে")) { vm.moveFavorite(channel, -1) }
+                TvButton(tr("▼ Move down", "▼ নিচে")) { vm.moveFavorite(channel, +1) }
+                Text("★${vm.favoritePosition(channel)}", color = Gold, fontSize = 16.sp, modifier = Modifier.align(Alignment.CenterVertically))
+            }
+        }
+        val chLocked = channel.url in vm.lockedChannels
+        ActionRow(if (chLocked) tr("🔓  Unlock this channel", "🔓  চ্যানেল আনলক করুন") else tr("🔒  Lock this channel (PIN)", "🔒  চ্যানেল লক করুন (পিন)")) {
+            if (!vm.pinSet) askPin = true else vm.toggleLockChannel(channel)
+        }
+        ActionRow(tr("🚫  Hide this channel", "🚫  চ্যানেলটি লুকান")) {
+            vm.hideChannel(channel)
+            close()
+            vm.step(vm.lastDirection)
         }
 
-        Spacer(Modifier.height(18.dp))
-        Text("THIS STREAM", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        SectionTitle(tr("SLEEP TIMER", "স্লিপ টাইমার"))
+        val left = vm.sleepAt?.let { ((it - System.currentTimeMillis()) / 60_000).coerceAtLeast(0) }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OptionChip(tr("Off", "বন্ধ"), selected = vm.sleepAt == null) { vm.sleepAt = null }
+            listOf(30, 60, 90, 120).forEach { m ->
+                OptionChip(tr("$m min", "$m মি."), selected = false) { vm.sleepAt = System.currentTimeMillis() + m * 60_000L }
+            }
+        }
+        if (left != null) Text(tr("Stops in $left min", "$left মিনিট পর বন্ধ হবে"), color = Gold, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+
+        SectionTitle(tr("STREAM", "স্ট্রিম"))
+        stats.forEach { Text(it, color = TextPrimary, fontSize = 14.sp, modifier = Modifier.padding(vertical = 1.dp)) }
         Spacer(Modifier.height(8.dp))
-        video.forEach { opt -> OptionRow(opt, Modifier) { controller.select(C.TRACK_TYPE_VIDEO, opt) } }
+        video.forEach { opt -> OptionRow(opt) { controller.select(C.TRACK_TYPE_VIDEO, opt) } }
         if (audio.size > 1) {
-            Spacer(Modifier.height(18.dp))
-            Text("AUDIO", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
-            audio.forEach { opt -> OptionRow(opt, Modifier) { controller.select(C.TRACK_TYPE_AUDIO, opt) } }
+            SectionTitle(tr("AUDIO", "অডিও"))
+            audio.forEach { opt -> OptionRow(opt) { controller.select(C.TRACK_TYPE_AUDIO, opt) } }
         }
 
-        Spacer(Modifier.height(18.dp))
-        Text("QUALITY MODE (all channels)", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionTitle(tr("QUALITY MODE (all channels)", "কোয়ালিটি মোড (সব চ্যানেল)"))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Quality.entries.forEach { q ->
-                OptionChip(q.label.substringBefore(" ("), selected = vm.quality == q) {
-                    vm.updateQuality(q); controller.applyQuality(q)
-                }
+                OptionChip(q.title.substringBefore(" ("), selected = vm.quality == q) { vm.updateQuality(q); controller.applyQuality(q) }
             }
         }
-        Spacer(Modifier.height(18.dp))
-        Text("SCREEN", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Aspect.entries.forEach { a ->
-                OptionChip(a.label, selected = vm.aspect == a) { vm.updateAspect(a) }
-            }
+        SectionTitle(tr("SCREEN", "স্ক্রিন"))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Aspect.entries.forEach { a -> OptionChip(a.title, selected = vm.aspect == a) { vm.updateAspect(a) } }
         }
         Spacer(Modifier.height(16.dp))
-        Text("BACK to close", color = TextSecondary, fontSize = 12.sp)
+        Text(tr("BACK to close", "বন্ধ করতে BACK"), color = TextSecondary, fontSize = 12.sp)
+    }
+
+    if (askPin) {
+        PinDialog(
+            title = tr("Create a 4-digit PIN", "৪ সংখ্যার পিন তৈরি করুন"),
+            subtitle = tr("Needed to open locked channels", "লক করা চ্যানেল খুলতে লাগবে"),
+            onSubmit = { vm.setPin(it); vm.unlocked = true; vm.toggleLockChannel(channel); askPin = false; null },
+            onCancel = { askPin = false },
+        )
     }
 }
 
 @Composable
-private fun OptionRow(opt: TrackOption, modifier: Modifier, onClick: () -> Unit) {
+private fun OptionRow(opt: TrackOption, onClick: () -> Unit) {
     FocusBox(
         onClick = onClick,
         selected = opt.selected,
         focusedScale = 1.03f,
         contentAlignment = Alignment.CenterStart,
-        modifier = modifier.fillMaxWidth().padding(vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
     ) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(opt.label, color = TextPrimary, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(opt.label, color = TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
             if (opt.selected) Text("✓", color = Accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
     }

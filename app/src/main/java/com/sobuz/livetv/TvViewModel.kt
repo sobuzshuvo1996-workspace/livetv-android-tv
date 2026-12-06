@@ -1,6 +1,8 @@
 package com.sobuz.livetv
 
+import android.app.ActivityManager
 import android.app.Application
+import android.content.Context
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -12,9 +14,15 @@ import com.sobuz.livetv.data.Aspect
 import com.sobuz.livetv.data.Category
 import com.sobuz.livetv.data.Channel
 import com.sobuz.livetv.data.ChannelRepository
+import com.sobuz.livetv.data.EpgRepository
 import com.sobuz.livetv.data.Prefs
+import com.sobuz.livetv.data.Programme
 import com.sobuz.livetv.data.Quality
+import com.sobuz.livetv.data.SpeedTest
 import com.sobuz.livetv.data.StreamChecker
+import com.sobuz.livetv.data.StreamSource
+import com.sobuz.livetv.data.Updater
+import com.sobuz.livetv.ui.I18n
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -25,39 +33,84 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     val prefs = Prefs(app)
     private val repo = ChannelRepository(app, prefs)
     private val checker = StreamChecker(app)
+    private val epgRepo = EpgRepository(app)
+    val updater = Updater(app)
 
+    // ---- channel data ----
     var channels by mutableStateOf<List<Channel>>(emptyList()); private set
     var loading by mutableStateOf(true); private set
     var source by mutableStateOf(ChannelRepository.Source.BUILT_IN); private set
     var loadError by mutableStateOf<String?>(null); private set
+    private var playlistEpg: List<String> = emptyList()
 
-    var offline by mutableStateOf<Set<String>>(emptySet()); private set
+    /** Dead stream links (from the background check or from playback). */
+    var deadUrls by mutableStateOf<Set<String>>(emptySet()); private set
     var checkProgress by mutableStateOf<String?>(null); private set
+    var epg by mutableStateOf<Map<String, List<Programme>>>(emptyMap()); private set
+    var epgLoading by mutableStateOf(false); private set
 
+    // ---- user data ----
     var favorites by mutableStateOf(prefs.favorites); private set
     var recent by mutableStateOf(prefs.recent); private set
+    var hidden by mutableStateOf(prefs.hidden); private set
+    var lockedCategories by mutableStateOf(prefs.lockedCategories); private set
+    var lockedChannels by mutableStateOf(prefs.lockedChannels); private set
+    var pinSet by mutableStateOf(prefs.pin != null); private set
+    /** Parental lock unlocked for this session. */
+    var unlocked by mutableStateOf(false)
+
+    // ---- settings ----
     var quality by mutableStateOf(prefs.quality); private set
     var aspect by mutableStateOf(prefs.aspect); private set
     var hideOffline by mutableStateOf(prefs.hideOffline); private set
     var resumeLast by mutableStateOf(prefs.resumeLast); private set
+    var autoSkip by mutableStateOf(prefs.autoSkip); private set
+    var autoStart by mutableStateOf(prefs.autoStart); private set
+    var epgEnabled by mutableStateOf(prefs.epgEnabled); private set
+    var epgExtra by mutableStateOf(prefs.epgExtra); private set
     var playlistUrls by mutableStateOf(prefs.playlistUrls); private set
+    var liteSetting by mutableStateOf(prefs.lite); private set
+    val lowRamDevice: Boolean = run {
+        val am = app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        am.isLowRamDevice || am.memoryClass <= 128
+    }
+    val lite: Boolean get() = liteSetting ?: lowRamDevice
 
+    // ---- navigation / playback ----
     var screen by mutableStateOf(Screen.HOME)
     var homeCategory by mutableStateOf(Category.ALL)
     var searchQuery by mutableStateOf("")
+    var voiceRequested by mutableStateOf(false)
+    var inPip by mutableStateOf(false)
 
     var playCategory by mutableStateOf(Category.ALL); private set
     var playList by mutableStateOf<List<Channel>>(emptyList()); private set
     var playIndex by mutableIntStateOf(0); private set
     var lastPlayedUrl by mutableStateOf(prefs.lastChannelUrl); private set
+    var lastDirection = 1; private set
+    var autoSkipCount = 0
+
+    /** Sleep timer: epoch ms when playback stops, or null. */
+    var sleepAt by mutableStateOf<Long?>(null)
+
+    // ---- update / speed test ----
+    var update by mutableStateOf<Updater.Release?>(null); private set
+    var updateProgress by mutableStateOf<Int?>(null); private set
+    var updateMessage by mutableStateOf<String?>(null); private set
+    var updateDismissed by mutableStateOf(false)
+    var speedResult by mutableStateOf<String?>(null); private set
+    var speedRunning by mutableStateOf(false); private set
 
     private var resumedOnce = false
     private var checkJob: Job? = null
+    private var epgJob: Job? = null
 
     val currentChannel: Channel? get() = playList.getOrNull(playIndex)
 
+    fun isOffline(ch: Channel) = ch.streams.all { it.url in deadUrls }
+
     val visibleChannels: List<Channel> by derivedStateOf {
-        if (hideOffline && offline.isNotEmpty()) channels.filter { it.url !in offline } else channels
+        channels.filter { ch -> ch.url !in hidden && !(hideOffline && deadUrls.isNotEmpty() && isOffline(ch)) }
     }
     private val byUrl: Map<String, Channel> by derivedStateOf { channels.associateBy { it.url } }
 
@@ -65,7 +118,11 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
         Category.entries.associateWith { channelsFor(it).size }
     }
 
-    init { reload() }
+    init {
+        I18n.bangla = prefs.bangla
+        reload()
+        checkForUpdate(manual = false)
+    }
 
     fun reload() {
         checkJob?.cancel()
@@ -76,45 +133,62 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
             channels = r.channels
             source = r.source
             loadError = r.error
-            val urls = r.channels.mapTo(HashSet()) { it.url }
+            playlistEpg = r.epgUrls
+            val urls = r.channels.flatMapTo(HashSet()) { ch -> ch.streams.map { it.url } }
             val cached = checker.loadCached()
             val fresh = cached != null && System.currentTimeMillis() - cached.checkedAt < HEALTH_TTL_MS
-            offline = if (fresh) cached!!.offline.filterTo(HashSet()) { it in urls } else emptySet()
+            deadUrls = if (fresh) cached!!.offline.filterTo(HashSet()) { it in urls } else emptySet()
             loading = false
             maybeResume()
             if (!fresh && r.source != ChannelRepository.Source.BUILT_IN) checkChannels()
+            loadEpg(force = false)
         }
     }
 
-    /** Background check that finds dead links so they can be hidden. */
+    /** Background check that finds dead links so they can be hidden / tried last. */
     fun checkChannels() {
         checkJob?.cancel()
         val list = channels
         if (list.isEmpty()) return
         checkJob = viewModelScope.launch {
-            checkProgress = "Checking channels…"
-            val dead = checker.check(list) { d, t -> checkProgress = "Checking channels $d/$t" }
-            // If nearly everything failed the internet is probably down: don't hide anything
-            if (dead.size < list.size * 0.9) {
-                offline = dead
+            checkProgress = I18n.tr("Checking channels…", "চ্যানেল যাচাই হচ্ছে…")
+            val dead = checker.check(list) { d, t -> checkProgress = I18n.tr("Checking channels $d/$t", "চ্যানেল যাচাই $d/$t") }
+            val totalLinks = list.sumOf { it.streams.size }
+            if (dead.size < totalLinks * 0.9) { // nearly all dead = internet down: ignore
+                deadUrls = dead
                 checker.save(dead)
             }
             checkProgress = null
         }
     }
 
+    fun loadEpg(force: Boolean) {
+        epgJob?.cancel()
+        if (!epgEnabled || channels.isEmpty()) { if (!epgEnabled) epg = emptyMap(); return }
+        val urls = (playlistEpg + epgExtra.split(' ', '\n').filter { it.startsWith("http") } + Prefs.DEFAULT_EPG).distinct()
+        val list = channels
+        epgJob = viewModelScope.launch {
+            epgLoading = true
+            epg = epgRepo.load(urls, list, force)
+            epgLoading = false
+        }
+    }
+
+    fun programmesFor(ch: Channel?): List<Programme> = ch?.let { epg[it.url] } ?: emptyList()
+
     private fun maybeResume() {
         if (resumedOnce) return
         resumedOnce = true
         if (!resumeLast || screen != Screen.HOME) return
         val ch = prefs.lastChannelUrl?.let { byUrl[it] } ?: return
+        if (isLocked(ch)) return
         open(Category.ALL, ch)
     }
 
     fun channelsFor(cat: Category): List<Channel> = when (cat) {
         Category.ALL -> visibleChannels
-        Category.FAVORITES -> channels.filter { it.url in favorites }
-        Category.RECENT -> recent.mapNotNull { byUrl[it] }
+        Category.FAVORITES -> favorites.mapNotNull { byUrl[it] }
+        Category.RECENT -> recent.mapNotNull { byUrl[it] }.filter { it.url !in hidden }
         else -> visibleChannels.filter { cat in it.categories }
     }
 
@@ -124,27 +198,57 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
         val num = t.toIntOrNull()
         return channels.filter { ch ->
             ch.name.contains(t, ignoreCase = true) || ch.group.contains(t, ignoreCase = true) || ch.number == num
-        }.sortedBy { if (it.url in offline) 1 else 0 }
+        }.sortedBy { if (isOffline(it)) 1 else 0 }
     }
 
-    fun isFavorite(ch: Channel?) = ch != null && ch.url in favorites
-    fun isOffline(ch: Channel) = ch.url in offline
+    /** Links of a channel, working ones first. */
+    fun orderedStreams(ch: Channel): List<StreamSource> = ch.streams.sortedBy { if (it.url in deadUrls) 1 else 0 }
 
+    // ---- favorites / hidden ----
+    fun isFavorite(ch: Channel?) = ch != null && ch.url in favorites
     fun toggleFavorite(ch: Channel) {
         favorites = if (ch.url in favorites) favorites - ch.url else favorites + ch.url
         prefs.favorites = favorites
     }
+    fun moveFavorite(ch: Channel, delta: Int) {
+        val i = favorites.indexOf(ch.url)
+        val j = i + delta
+        if (i < 0 || j !in favorites.indices) return
+        val l = favorites.toMutableList()
+        l[i] = l[j].also { l[j] = l[i] }
+        favorites = l
+        prefs.favorites = l
+    }
+    fun favoritePosition(ch: Channel): Int = favorites.indexOf(ch.url) + 1
 
-    fun markOffline(ch: Channel) {
-        if (ch.url !in offline) offline = offline + ch.url
+    fun hideChannel(ch: Channel) { hidden = hidden + ch.url; prefs.hidden = hidden }
+    fun unhideAll() { hidden = emptySet(); prefs.hidden = hidden }
+
+    fun markDead(url: String) { if (url !in deadUrls) deadUrls = deadUrls + url }
+    fun markChannelDead(ch: Channel) { deadUrls = deadUrls + ch.streams.map { it.url } }
+
+    // ---- parental lock ----
+    fun isLocked(ch: Channel): Boolean =
+        pinSet && !unlocked && (ch.url in lockedChannels || ch.categories.any { it.name in lockedCategories })
+    fun checkPin(pin: String): Boolean = (prefs.pin == pin).also { if (it) unlocked = true }
+    fun setPin(pin: String?) { prefs.pin = pin; pinSet = pin != null; if (pin == null) unlocked = false }
+    fun toggleLockCategory(cat: Category) {
+        lockedCategories = if (cat.name in lockedCategories) lockedCategories - cat.name else lockedCategories + cat.name
+        prefs.lockedCategories = lockedCategories
+    }
+    fun toggleLockChannel(ch: Channel) {
+        lockedChannels = if (ch.url in lockedChannels) lockedChannels - ch.url else lockedChannels + ch.url
+        prefs.lockedChannels = lockedChannels
     }
 
+    // ---- playback navigation ----
     fun open(cat: Category, channel: Channel) {
         var list = channelsFor(cat)
         if (channel !in list) list = channels
         playCategory = cat
         playList = list
         playIndex = list.indexOf(channel).coerceAtLeast(0)
+        autoSkipCount = 0
         screen = Screen.PLAYER
     }
 
@@ -152,12 +256,14 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
         playCategory = Category.ALL
         playList = list.ifEmpty { channels }
         playIndex = playList.indexOf(channel).coerceAtLeast(0)
+        autoSkipCount = 0
         screen = Screen.PLAYER
     }
 
     fun step(delta: Int) {
         val n = playList.size
         if (n == 0) return
+        lastDirection = if (delta >= 0) 1 else -1
         playIndex = ((playIndex + delta) % n + n) % n
     }
 
@@ -168,6 +274,10 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun jumpToNumber(number: Int) {
+        if (playCategory == Category.FAVORITES) {
+            val idx = number - 1
+            if (idx in playList.indices) { playIndex = idx; return }
+        }
         val idx = playList.indexOfFirst { it.number == number }
         if (idx >= 0) { playIndex = idx; return }
         val ch = channels.firstOrNull { it.number == number } ?: return
@@ -189,6 +299,72 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     fun updateAspect(a: Aspect) { aspect = a; prefs.aspect = a }
     fun updateHideOffline(v: Boolean) { hideOffline = v; prefs.hideOffline = v }
     fun updateResumeLast(v: Boolean) { resumeLast = v; prefs.resumeLast = v }
+    fun updateAutoSkip(v: Boolean) { autoSkip = v; prefs.autoSkip = v }
+    fun updateAutoStart(v: Boolean) { autoStart = v; prefs.autoStart = v }
+    fun updateBangla(v: Boolean) { I18n.bangla = v; prefs.bangla = v }
+    fun updateLite(v: Boolean?) { liteSetting = v; prefs.lite = v }
+    fun updateEpg(enabled: Boolean) { epgEnabled = enabled; prefs.epgEnabled = enabled; loadEpg(force = false) }
+    fun updateEpgExtra(v: String) { prefs.epgExtra = v; epgExtra = prefs.epgExtra; loadEpg(force = true) }
+
+    // ---- updates ----
+    fun checkForUpdate(manual: Boolean) {
+        val now = System.currentTimeMillis()
+        if (!manual && now - prefs.lastUpdateCheck < 12 * 3600_000L) return
+        viewModelScope.launch {
+            if (manual) updateMessage = I18n.tr("Checking for updates…", "আপডেট খোঁজা হচ্ছে…")
+            val r = updater.latest()
+            prefs.lastUpdateCheck = now
+            val cur = updater.currentVersionCode()
+            if (r != null && r.versionCode > cur) {
+                update = r
+                updateDismissed = false
+                updateMessage = null
+            } else if (manual) {
+                updateMessage = if (r == null) I18n.tr("Could not check (no internet?)", "যাচাই করা যায়নি (ইন্টারনেট?)")
+                else I18n.tr("You have the latest version", "আপনার অ্যাপ সর্বশেষ সংস্করণে আছে")
+            }
+        }
+    }
+
+    fun installUpdate() {
+        val r = update ?: return
+        if (updateProgress != null) return
+        viewModelScope.launch {
+            updateProgress = 0
+            val f = updater.download(r.apkUrl) { updateProgress = it }
+            updateProgress = null
+            if (f == null) {
+                updateMessage = I18n.tr("Download failed – try again", "ডাউনলোড হয়নি – আবার চেষ্টা করুন")
+                return@launch
+            }
+            if (!updater.install(f)) {
+                updateMessage = I18n.tr(
+                    "Allow \"Install unknown apps\" for Amar Live TV, then press Update again",
+                    "Amar Live TV-কে \"Install unknown apps\" অনুমতি দিন, তারপর আবার Update চাপুন",
+                )
+            }
+        }
+    }
+
+    fun runSpeedTest() {
+        if (speedRunning) return
+        viewModelScope.launch {
+            speedRunning = true
+            speedResult = I18n.tr("Testing…", "পরীক্ষা চলছে…")
+            val mbps = SpeedTest.run { speedResult = "%.1f Mbps…".format(it) }
+            speedRunning = false
+            speedResult = if (mbps == null) I18n.tr("Test failed – check internet", "পরীক্ষা ব্যর্থ – ইন্টারনেট দেখুন")
+            else {
+                val advice = when {
+                    mbps < 2 -> I18n.tr("slow: use Data saver", "ধীর: Data saver ব্যবহার করুন")
+                    mbps < 6 -> I18n.tr("good for SD/HD (Auto)", "SD/HD-র জন্য ভালো (Auto)")
+                    mbps < 15 -> I18n.tr("great for Full HD", "Full HD-র জন্য চমৎকার")
+                    else -> I18n.tr("excellent – Best quality", "অসাধারণ – Best quality চালান")
+                }
+                "%.1f Mbps — %s".format(mbps, advice)
+            }
+        }
+    }
 
     companion object {
         private const val HEALTH_TTL_MS = 6 * 60 * 60 * 1000L

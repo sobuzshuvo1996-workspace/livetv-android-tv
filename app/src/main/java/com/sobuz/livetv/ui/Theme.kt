@@ -3,6 +3,9 @@ package com.sobuz.livetv.ui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 
 val Accent = Color(0xFF00B4FF)
@@ -27,4 +30,9 @@ fun LiveTvTheme(content: @Composable () -> Unit) {
         ),
         content = content,
     )
+}
+
+/** UI-wide flags set from settings. */
+object UiPrefs {
+    var lite by mutableStateOf(false)
 }

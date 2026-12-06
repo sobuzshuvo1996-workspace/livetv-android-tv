@@ -7,45 +7,45 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.text.style.TextOverflow
 import com.sobuz.livetv.data.Channel
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -53,8 +53,8 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * D-pad friendly focusable surface: grows and glows when focused.
- * OK / Enter / D-pad centre triggers [onClick].
+ * D-pad friendly focusable surface: grows and glows when focused (flat highlight in Lite mode).
+ * OK / Enter / D-pad centre (or a tap) triggers [onClick].
  */
 @Composable
 fun FocusBox(
@@ -69,7 +69,9 @@ fun FocusBox(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val scale by animateFloatAsState(if (focused) focusedScale else 1f, tween(120), label = "scale")
+    val lite = UiPrefs.lite
+    val target = if (focused && !lite) focusedScale else 1f
+    val scale by animateFloatAsState(target, tween(if (lite) 0 else 120), label = "scale")
     if (onFocused != null) {
         LaunchedEffect(focused) { if (focused) onFocused() }
     }
@@ -78,9 +80,8 @@ fun FocusBox(
         selected -> CardSelected
         else -> CardBg
     }
-    var m = modifier
-        .graphicsLayer { scaleX = scale; scaleY = scale }
-    if (focused) m = m.shadow(18.dp, shape, ambientColor = Accent, spotColor = Accent)
+    var m = modifier.graphicsLayer { scaleX = scale; scaleY = scale }
+    if (focused && !lite) m = m.shadow(18.dp, shape, ambientColor = Accent, spotColor = Accent)
     m = m.clip(shape).background(bg)
     m = when {
         focused -> m.border(3.dp, Accent, shape)
@@ -97,27 +98,20 @@ fun FocusBox(
 @Composable
 fun ChannelLogo(name: String, logo: String?, size: Dp, modifier: Modifier = Modifier) {
     var loaded by remember(logo) { mutableStateOf(false) }
+    val showImage = !logo.isNullOrBlank() && !UiPrefs.lite
     Box(modifier, contentAlignment = Alignment.Center) {
-        if (!loaded) {
+        if (!loaded || !showImage) {
             val initial = name.trim().firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "TV"
             val hue = ((name.hashCode() and 0x7FFFFFFF) % 360).toFloat()
             Box(
-                Modifier
-                    .size(size)
-                    .clip(CircleShape)
-                    .background(Color.hsv(hue, 0.55f, 0.55f)),
+                Modifier.size(size).clip(CircleShape).background(Color.hsv(hue, 0.55f, 0.55f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    initial,
-                    fontSize = (size.value * 0.45f).sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
-                )
+                Text(initial, fontSize = (size.value * 0.45f).sp, fontWeight = FontWeight.Bold,
+                    color = Color.White, textAlign = TextAlign.Center)
             }
         }
-        if (!logo.isNullOrBlank()) {
+        if (showImage) {
             AsyncImage(
                 model = logo,
                 contentDescription = name,
@@ -137,6 +131,9 @@ fun ChannelCard(
     favorite: Boolean,
     offline: Boolean,
     modifier: Modifier = Modifier,
+    locked: Boolean = false,
+    numberText: String? = null,
+    nowTitle: String? = null,
     onClick: () -> Unit,
 ) {
     FocusBox(onClick = onClick, modifier = modifier.fillMaxWidth().aspectRatio(16f / 10f)) { focused ->
@@ -145,21 +142,24 @@ fun ChannelCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            ChannelLogo(ch.name, ch.logo, 50.dp, Modifier.fillMaxWidth().height(58.dp))
-            Spacer(Modifier.height(8.dp))
+            ChannelLogo(ch.name, ch.logo, 46.dp, Modifier.fillMaxWidth().height(52.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 ch.name, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
                 color = TextPrimary, textAlign = TextAlign.Center,
             )
-            Text(
-                if (offline) "%03d  ·  offline".format(ch.number)
-                else "%03d  ·  %s".format(ch.number, ch.primaryCategory.label),
-                fontSize = 11.sp, color = if (focused) Accent else TextSecondary, maxLines = 1,
-            )
+            val sub = when {
+                offline -> "%s  ·  %s".format(numberText ?: "%03d".format(ch.number), tr("offline", "বন্ধ"))
+                nowTitle != null -> nowTitle
+                else -> "%s  ·  %s".format(numberText ?: "%03d".format(ch.number), ch.primaryCategory.title)
+            }
+            Text(sub, fontSize = 11.sp, color = if (focused) Accent else TextSecondary, maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
         }
-        if (favorite) {
-            Text("★", color = Gold, fontSize = 18.sp, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp))
+        Row(Modifier.align(Alignment.TopEnd).padding(7.dp)) {
+            if (locked) Text("🔒", fontSize = 13.sp)
+            if (favorite) Text("★", color = Gold, fontSize = 16.sp)
         }
     }
 }
@@ -169,24 +169,22 @@ fun ChannelCard(
 fun OptionChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     FocusBox(onClick = onClick, selected = selected, focusedScale = 1.06f, shape = RoundedCornerShape(22.dp), modifier = modifier) { focused ->
         Row(Modifier.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (selected) {
-                Text("✓ ", color = Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            }
+            if (selected) Text("✓ ", color = Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Text(label, color = if (selected || focused) TextPrimary else TextSecondary, fontSize = 15.sp,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
         }
     }
 }
 
-/** Plain button with an icon character and a label. */
+/** Plain button. */
 @Composable
-fun TvButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun TvButton(label: String, modifier: Modifier = Modifier, color: Color = TextPrimary, onClick: () -> Unit) {
     FocusBox(onClick = onClick, focusedScale = 1.06f, modifier = modifier) {
-        Text(label, Modifier.padding(horizontal = 18.dp, vertical = 10.dp), color = TextPrimary, fontSize = 16.sp)
+        Text(label, Modifier.padding(horizontal = 18.dp, vertical = 10.dp), color = color, fontSize = 16.sp)
     }
 }
 
-/** Live clock, updates every few seconds. */
+/** Live clock. */
 @Composable
 fun ClockText(fontSize: Int = 18, showDate: Boolean = false) {
     val now by produceState(System.currentTimeMillis()) {
@@ -202,3 +200,5 @@ fun ClockText(fontSize: Int = 18, showDate: Boolean = false) {
         Text(time, color = TextPrimary, fontSize = fontSize.sp, fontWeight = FontWeight.SemiBold)
     }
 }
+
+fun timeText(ms: Long): String = SimpleDateFormat("hh:mm a", Locale.US).format(Date(ms))

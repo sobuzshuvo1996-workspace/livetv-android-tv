@@ -28,7 +28,22 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
+      - name: Restore permanent signing key (repository secrets)
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > app/livetv-release.jks
+            echo "Signing with the permanent key"
+          else
+            echo "::warning::KEYSTORE_B64 secret not set - signing with a temporary key"
+          fi
+
       - name: Build release APK
+        env:
+          LIVETV_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          LIVETV_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          LIVETV_KEY_ALIAS: livetv
         run: |
           set -o pipefail
           gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log

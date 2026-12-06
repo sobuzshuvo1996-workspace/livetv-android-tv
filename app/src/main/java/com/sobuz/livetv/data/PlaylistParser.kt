@@ -17,24 +17,12 @@ object PlaylistParser {
     fun countryHintFor(sourceUrl: String?): String? =
         sourceUrl?.let { countryFromUrl.find(it)?.groupValues?.get(1)?.lowercase() }
 
-    fun parse(text: String, countryHint: String? = null): List<Raw> {
-        val t = text.trimStart('﻿', ' ', '\n', '\r', '\t')
-        return if (t.startsWith("[") || t.startsWith("{")) parseJson(t) else parseM3u(t)
-    }
+    data class Parsed(val raws: List<Raw>, val epgUrls: List<String>)
 
-    fun toChannels(raws: List<Raw>, hints: List<String?>): List<Channel> =
-        raws.mapIndexed { i, r ->
-            Channel(
-                number = i + 1,
-                name = r.name,
-                url = r.url,
-                logo = r.logo,
-                group = r.group,
-                categories = Categorizer.categorize(r.name, r.group, r.country, r.tvgId, hints.getOrNull(i)),
-                userAgent = r.userAgent,
-                referrer = r.referrer,
-            )
-        }
+    fun parse(text: String): Parsed {
+        val t = text.trimStart('\uFEFF', ' ', '\n', '\r', '\t')
+        return if (t.startsWith("[") || t.startsWith("{")) Parsed(parseJson(t), emptyList()) else parseM3u(t)
+    }
 
     private fun titleOf(line: String): String {
         val lastQuote = line.lastIndexOf('"')
@@ -42,8 +30,9 @@ object PlaylistParser {
         return if (comma >= 0) line.substring(comma + 1).trim() else ""
     }
 
-    private fun parseM3u(text: String): List<Raw> {
+    private fun parseM3u(text: String): Parsed {
         val out = ArrayList<Raw>()
+        val epg = ArrayList<String>()
         var name: String? = null
         var logo: String? = null
         var group = ""
@@ -56,6 +45,14 @@ object PlaylistParser {
             val line = raw.trim()
             when {
                 line.isEmpty() -> Unit
+                line.startsWith("#EXTM3U", ignoreCase = true) -> {
+                    attrRegex.findAll(line).forEach { m ->
+                        val k = m.groupValues[1].lowercase()
+                        if (k == "x-tvg-url" || k == "url-tvg") {
+                            m.groupValues[2].split(',').map { it.trim() }.filter { it.startsWith("http") }.forEach { epg += it }
+                        }
+                    }
+                }
                 line.startsWith("#EXTINF", ignoreCase = true) -> {
                     val attrs = attrRegex.findAll(line).associate { it.groupValues[1].lowercase() to it.groupValues[2] }
                     name = titleOf(line).ifEmpty { attrs["tvg-name"] ?: "" }
@@ -104,7 +101,7 @@ object PlaylistParser {
                 }
             }
         }
-        return out
+        return Parsed(out, epg)
     }
 
     private fun parseJson(text: String): List<Raw> {

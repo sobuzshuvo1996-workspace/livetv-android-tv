@@ -37,17 +37,18 @@ class StreamChecker(private val context: Context) {
         }
     }
 
+    /** Returns the set of dead stream URLs. */
     suspend fun check(channels: List<Channel>, onProgress: (done: Int, total: Int) -> Unit): Set<String> =
         withContext(Dispatchers.IO) {
-            val unique = channels.distinctBy { it.url }
+            val unique = channels.flatMap { it.streams }.distinctBy { it.url }
             val total = unique.size
             val done = AtomicInteger(0)
             val offline = Collections.synchronizedSet(HashSet<String>())
             val sem = Semaphore(24)
             coroutineScope {
-                unique.map { ch ->
+                unique.map { st ->
                     async {
-                        sem.withPermit { if (!isAlive(ch)) offline.add(ch.url) }
+                        sem.withPermit { if (!isAlive(st)) offline.add(st.url) }
                         val n = done.incrementAndGet()
                         if (n % 10 == 0 || n == total) withContext(Dispatchers.Main) { onProgress(n, total) }
                     }
@@ -56,7 +57,7 @@ class StreamChecker(private val context: Context) {
             HashSet(offline)
         }
 
-    private fun isAlive(ch: Channel): Boolean {
+    private fun isAlive(ch: StreamSource): Boolean {
         if (!ch.url.startsWith("http", ignoreCase = true)) return true
         repeat(2) { attempt ->
             val result = probe(ch)
@@ -67,7 +68,7 @@ class StreamChecker(private val context: Context) {
     }
 
     /** true = alive, false = definitely dead, null = network hiccup (try again). */
-    private fun probe(ch: Channel): Boolean? = try {
+    private fun probe(ch: StreamSource): Boolean? = try {
         val req = Request.Builder()
             .url(ch.url)
             .header("User-Agent", ch.userAgent ?: Net.UA)

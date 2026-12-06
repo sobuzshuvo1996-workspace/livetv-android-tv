@@ -13,7 +13,7 @@ class ChannelRepository(private val context: Context, private val prefs: Prefs) 
 
     enum class Source { REMOTE, CACHE, BUILT_IN }
 
-    data class LoadResult(val channels: List<Channel>, val source: Source, val error: String?)
+    data class LoadResult(val channels: List<Channel>, val source: Source, val error: String?, val epgUrls: List<String> = emptyList())
 
     private val cacheFile get() = File(context.filesDir, "playlist_cache.txt")
 
@@ -30,13 +30,14 @@ class ChannelRepository(private val context: Context, private val prefs: Prefs) 
                 }
                 val ok = texts.filter { !it.second.isNullOrBlank() }
                 if (ok.isNotEmpty()) {
-                    val channels = build(ok.map { it.first to it.second!! })
+                    val (channels, epg) = build(ok.map { it.first to it.second!! })
                     if (channels.isNotEmpty()) {
                         cacheFile.writeText(ok.joinToString("\n") { "#LIVETV-SOURCE:${it.first}\n${it.second}" })
                         val failed = texts.size - ok.size
                         return@withContext LoadResult(
                             channels, Source.REMOTE,
                             if (failed > 0) "$failed playlist link(s) could not be loaded" else null,
+                            epg,
                         )
                     }
                     error = "Playlist has no playable channels"
@@ -45,12 +46,14 @@ class ChannelRepository(private val context: Context, private val prefs: Prefs) 
                 error = e.message ?: e.javaClass.simpleName
             }
             if (cacheFile.exists()) {
-                val cached = runCatching { build(splitCache(cacheFile.readText())) }.getOrDefault(emptyList())
-                if (cached.isNotEmpty()) return@withContext LoadResult(cached, Source.CACHE, error)
+                val cached = runCatching { build(splitCache(cacheFile.readText())) }.getOrNull()
+                if (cached != null && cached.first.isNotEmpty()) {
+                    return@withContext LoadResult(cached.first, Source.CACHE, error, cached.second)
+                }
             }
         }
         val builtIn = context.assets.open("channels.m3u").bufferedReader().use { it.readText() }
-        LoadResult(build(listOf("" to builtIn)), Source.BUILT_IN, error)
+        LoadResult(build(listOf("" to builtIn)).first, Source.BUILT_IN, error)
     }
 
     private fun splitCache(text: String): List<Pair<String, String>> {
@@ -68,17 +71,36 @@ class ChannelRepository(private val context: Context, private val prefs: Prefs) 
         return out
     }
 
-    private fun build(sources: List<Pair<String, String>>): List<Channel> {
-        val raws = ArrayList<PlaylistParser.Raw>()
-        val hints = ArrayList<String?>()
-        val seen = HashSet<String>()
+    /** Parses all playlists and merges channels with the same name into one entry with backup links. */
+    private fun build(sources: List<Pair<String, String>>): Pair<List<Channel>, List<String>> {
+        val groups = LinkedHashMap<String, MutableList<Pair<PlaylistParser.Raw, String?>>>()
+        val seenUrls = HashSet<String>()
+        val epg = LinkedHashSet<String>()
         for ((url, text) in sources) {
             val hint = PlaylistParser.countryHintFor(url)
-            for (r in PlaylistParser.parse(text)) {
-                if (seen.add(r.url)) { raws += r; hints += hint }
+            val parsed = PlaylistParser.parse(text)
+            epg += parsed.epgUrls
+            for (r in parsed.raws) {
+                if (!seenUrls.add(r.url)) continue
+                val key = normalizeName(r.name).ifEmpty { r.url }
+                groups.getOrPut(key) { ArrayList() }.add(r to hint)
             }
         }
-        return PlaylistParser.toChannels(raws, hints)
+        val channels = groups.values.mapIndexed { i, list ->
+            val first = list[0].first
+            Channel(
+                number = i + 1,
+                name = first.name.replace(Regex("""\s*\((\d{3,4}p|\d{3,4}i)\)"""), "").trim(),
+                streams = list.map { (r, _) -> StreamSource(r.url, r.userAgent, r.referrer) },
+                logo = list.firstNotNullOfOrNull { it.first.logo },
+                group = first.group,
+                tvgId = list.firstOrNull { it.first.tvgId.isNotBlank() }?.first?.tvgId ?: "",
+                categories = Categorizer.categorize(
+                    first.name, list.joinToString(";") { it.first.group }, first.country, first.tvgId, list[0].second,
+                ),
+            )
+        }
+        return channels to epg.toList()
     }
 
     private fun download(url: String): String {

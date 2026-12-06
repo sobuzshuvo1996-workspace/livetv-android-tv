@@ -1,11 +1,18 @@
 package com.sobuz.livetv.ui
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,18 +46,21 @@ import androidx.compose.ui.unit.sp
 import com.sobuz.livetv.Screen
 import com.sobuz.livetv.TvViewModel
 import com.sobuz.livetv.data.Aspect
+import com.sobuz.livetv.data.Category
 import com.sobuz.livetv.data.Prefs
 import com.sobuz.livetv.data.Quality
 
-private data class Preset(val title: String, val urls: String)
+private data class Preset(val title: String, val bn: String, val urls: String)
 
 private val presets = listOf(
-    Preset("Bangladesh + India (default)", Prefs.DEFAULT_PLAYLISTS),
-    Preset("Bangladesh only", "https://iptv-org.github.io/iptv/countries/bd.m3u"),
-    Preset("India only", "https://iptv-org.github.io/iptv/countries/in.m3u"),
-    Preset("World Sports", "https://iptv-org.github.io/iptv/categories/sports.m3u"),
-    Preset("World News", "https://iptv-org.github.io/iptv/categories/news.m3u"),
+    Preset("Bangladesh + India (default)", "বাংলাদেশ + ভারত (ডিফল্ট)", Prefs.DEFAULT_PLAYLISTS),
+    Preset("Bangladesh only", "শুধু বাংলাদেশ", "https://iptv-org.github.io/iptv/countries/bd.m3u"),
+    Preset("India only", "শুধু ভারত", "https://iptv-org.github.io/iptv/countries/in.m3u"),
+    Preset("World Sports", "বিশ্ব খেলা", "https://iptv-org.github.io/iptv/categories/sports.m3u"),
+    Preset("World News", "বিশ্ব সংবাদ", "https://iptv-org.github.io/iptv/categories/news.m3u"),
 )
+
+private enum class PinMode { NONE, CREATE, VERIFY_TO_EDIT }
 
 @Composable
 private fun Section(title: String, hint: String? = null) {
@@ -61,97 +71,213 @@ private fun Section(title: String, hint: String? = null) {
 }
 
 @Composable
+private fun ChipRow(content: @Composable RowScope.() -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+}
+
+@Composable
+private fun field(value: String, onChange: (String) -> Unit, placeholder: String, onDone: () -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        modifier = Modifier.fillMaxWidth().widthIn(max = 980.dp),
+        singleLine = true,
+        placeholder = { Text(placeholder) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Accent, unfocusedBorderColor = TextSecondary,
+            focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary, cursorColor = Accent,
+        ),
+    )
+}
+
+@Composable
 fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
     val back = { vm.screen = Screen.HOME }
     var text by remember { mutableStateOf(vm.playlistUrls) }
+    var epgText by remember { mutableStateOf(vm.epgExtra) }
+    var pinMode by remember { mutableStateOf(PinMode.NONE) }
     val firstRequester = remember { FocusRequester() }
     val context = LocalContext.current
     val version = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""
     }
-    BackHandler { back() }
+    BackHandler(enabled = pinMode == PinMode.NONE) { back() }
     LaunchedEffect(Unit) { withFrameNanos { }; runCatching { firstRequester.requestFocus() } }
+    // Parental-lock settings need the PIN when one exists
+    val lockEditable = !vm.pinSet || vm.unlocked
 
     fun save(value: String) {
         vm.setPlaylist(value)
         back()
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(Bg)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 48.dp, vertical = 28.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Settings", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = TextPrimary, modifier = Modifier.weight(1f))
-            TvButton("← Back", Modifier.focusRequester(firstRequester)) { back() }
-        }
-
-        Section("Video quality", "Auto adjusts to your internet speed and gives the smoothest playback.")
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Quality.entries.forEach { q ->
-                OptionChip(q.label, selected = vm.quality == q) { vm.updateQuality(q); onApplyQuality(q) }
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(Bg)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 48.dp, vertical = 28.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Settings", "সেটিংস"), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = TextPrimary, modifier = Modifier.weight(1f))
+                TvButton(tr("← Back", "← ফিরে যান"), Modifier.focusRequester(firstRequester)) { back() }
             }
+
+            Section(tr("Language", "ভাষা"))
+            ChipRow {
+                OptionChip("English", selected = !I18n.bangla) { vm.updateBangla(false) }
+                OptionChip("বাংলা", selected = I18n.bangla) { vm.updateBangla(true) }
+            }
+
+            Section(tr("Video quality", "ভিডিও কোয়ালিটি"), tr("Auto adjusts to your internet speed and is the smoothest.", "অটো আপনার নেটের গতি অনুযায়ী বদলায় — সবচেয়ে স্মুথ।"))
+            ChipRow {
+                Quality.entries.forEach { q -> OptionChip(q.title, selected = vm.quality == q) { vm.updateQuality(q); onApplyQuality(q) } }
+            }
+
+            Section(tr("Internet speed test", "ইন্টারনেট স্পিড টেস্ট"))
+            ChipRow {
+                TvButton(if (vm.speedRunning) tr("⏳ Testing…", "⏳ পরীক্ষা চলছে…") else tr("⚡ Run speed test", "⚡ স্পিড টেস্ট করুন")) { vm.runSpeedTest() }
+                vm.speedResult?.let { Text(it, color = Gold, fontSize = 16.sp, modifier = Modifier.align(Alignment.CenterVertically)) }
+            }
+
+            Section(tr("Screen fit", "স্ক্রিন সাইজ"))
+            ChipRow { Aspect.entries.forEach { a -> OptionChip(a.title, selected = vm.aspect == a) { vm.updateAspect(a) } } }
+
+            Section(tr("Channels", "চ্যানেল"), tr("Offline links are found automatically every 6 hours.", "বন্ধ লিংক প্রতি ৬ ঘণ্টায় নিজে থেকে খোঁজা হয়।"))
+            ChipRow {
+                OptionChip(tr("Hide offline channels", "বন্ধ চ্যানেল লুকান"), selected = vm.hideOffline) { vm.updateHideOffline(!vm.hideOffline) }
+                OptionChip(tr("Auto-skip offline channels", "বন্ধ চ্যানেল নিজে থেকে পার"), selected = vm.autoSkip) { vm.updateAutoSkip(!vm.autoSkip) }
+                OptionChip(tr("Open last channel on start", "শুরুতে শেষ চ্যানেল চালু"), selected = vm.resumeLast) { vm.updateResumeLast(!vm.resumeLast) }
+            }
+            Spacer(Modifier.height(10.dp))
+            ChipRow {
+                TvButton(vm.checkProgress?.let { "⏳ $it" } ?: tr("⟳ Check channels now", "⟳ এখনই চ্যানেল যাচাই")) { vm.checkChannels() }
+                if (vm.hidden.isNotEmpty()) TvButton(tr("Show ${vm.hidden.size} hidden channel(s)", "${vm.hidden.size}টি লুকানো চ্যানেল দেখান")) { vm.unhideAll() }
+            }
+
+            Section(tr("TV box", "টিভি বক্স"))
+            ChipRow {
+                OptionChip(tr("Start app when the box turns on", "বক্স চালু হলে অ্যাপ চালু"), selected = vm.autoStart) {
+                    val v = !vm.autoStart
+                    vm.updateAutoStart(v)
+                    if (v && Build.VERSION.SDK_INT >= 29 && !Settings.canDrawOverlays(context)) {
+                        Toast.makeText(context, tr("Allow \"Display over other apps\" so the app can open at start-up",
+                            "চালুর সময় খোলার জন্য \"Display over other apps\" অনুমতি দিন"), Toast.LENGTH_LONG).show()
+                        runCatching {
+                            context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                    }
+                }
+                OptionChip(
+                    tr("Lite mode", "লাইট মোড") + if (vm.liteSetting == null) tr(" (auto)", " (অটো)") else "",
+                    selected = vm.lite,
+                ) { vm.updateLite(!vm.lite) }
+            }
+            Text(tr("Lite mode turns off logos and animations for weak boxes.", "লাইট মোডে লোগো ও অ্যানিমেশন বন্ধ থাকে — দুর্বল বক্সে দ্রুত চলে।"),
+                fontSize = 13.sp, color = TextSecondary, modifier = Modifier.padding(top = 6.dp))
+
+            Section(tr("TV guide (EPG)", "টিভি গাইড (EPG)"), tr("Shows what is on now and next.", "এখন কী চলছে আর পরে কী — দেখায়।"))
+            ChipRow {
+                OptionChip(tr("TV guide on", "টিভি গাইড চালু"), selected = vm.epgEnabled) { vm.updateEpg(!vm.epgEnabled) }
+                TvButton(if (vm.epgLoading) tr("⏳ Loading…", "⏳ লোড হচ্ছে…") else tr("⟳ Reload guide", "⟳ গাইড রিলোড")) { vm.loadEpg(force = true) }
+                Text(tr("${vm.epg.size} channels have a guide", "${vm.epg.size}টি চ্যানেলের গাইড আছে"), color = TextSecondary, fontSize = 14.sp,
+                    modifier = Modifier.align(Alignment.CenterVertically))
+            }
+            Spacer(Modifier.height(10.dp))
+            field(epgText, { epgText = it }, tr("Extra XMLTV guide link (optional)", "অতিরিক্ত XMLTV গাইড লিংক (ঐচ্ছিক)")) { vm.updateEpgExtra(epgText) }
+            Spacer(Modifier.height(8.dp))
+            TvButton(tr("✔ Save guide link", "✔ গাইড লিংক সেভ")) { vm.updateEpgExtra(epgText) }
+
+            Section(tr("Parental lock", "প্যারেন্টাল লক"), tr("Locked categories and channels ask for a PIN.", "লক করা ক্যাটাগরি ও চ্যানেল খুলতে পিন লাগবে।"))
+            if (!lockEditable) {
+                TvButton(tr("🔒 Enter PIN to change", "🔒 পরিবর্তনের জন্য পিন দিন")) { pinMode = PinMode.VERIFY_TO_EDIT }
+            } else {
+                ChipRow {
+                    TvButton(if (vm.pinSet) tr("Change PIN", "পিন বদলান") else tr("Set PIN", "পিন সেট করুন")) { pinMode = PinMode.CREATE }
+                    if (vm.pinSet) TvButton(tr("Remove PIN", "পিন মুছুন")) { vm.setPin(null) }
+                }
+                if (vm.pinSet) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(tr("Locked categories:", "লক করা ক্যাটাগরি:"), color = TextSecondary, fontSize = 14.sp)
+                    Spacer(Modifier.height(6.dp))
+                    ChipRow {
+                        Category.entries.filter { !it.special && it != Category.ALL }.forEach { c ->
+                            OptionChip("🔒 " + c.title, selected = c.name in vm.lockedCategories) { vm.toggleLockCategory(c) }
+                        }
+                    }
+                    Text(tr("Lock single channels from the player: hold OK → Lock this channel.",
+                        "একটি চ্যানেল লক করতে: দেখার সময় OK চেপে ধরুন → চ্যানেল লক করুন।"),
+                        fontSize = 13.sp, color = TextSecondary, modifier = Modifier.padding(top = 6.dp))
+                }
+            }
+
+            Section(tr("Playlist link (M3U / M3U8)", "প্লেলিস্ট লিংক (M3U / M3U8)"),
+                tr("Bangladesh + India loads by default. Separate several links with a space.", "ডিফল্ট: বাংলাদেশ + ভারত। একাধিক লিংক স্পেস দিয়ে আলাদা করুন।"))
+            field(text, { text = it }, "http://example.com/playlist.m3u") { save(text) }
+            Spacer(Modifier.height(12.dp))
+            ChipRow {
+                TvButton(tr("✔ Save & Reload", "✔ সেভ ও রিলোড")) { save(text) }
+                TvButton(tr("Use built-in test list", "টেস্ট তালিকা ব্যবহার")) { text = ""; save("") }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(tr("Quick presets (free public lists from iptv-org) — pick one, then Save & Reload:",
+                "দ্রুত প্রিসেট (iptv-org-এর ফ্রি তালিকা) — একটি বেছে Save & Reload চাপুন:"), fontSize = 14.sp, color = TextSecondary)
+            Spacer(Modifier.height(10.dp))
+            ChipRow { presets.forEach { p -> OptionChip(tr(p.title, p.bn), selected = text.trim() == p.urls) { text = p.urls } } }
+
+            Section(tr("App update", "অ্যাপ আপডেট"))
+            ChipRow {
+                TvButton(tr("⟳ Check for updates", "⟳ আপডেট খুঁজুন")) { vm.checkForUpdate(manual = true) }
+                if (vm.update != null) TvButton(
+                    vm.updateProgress?.let { tr("Downloading $it%", "ডাউনলোড $it%") } ?: tr("⬇ Install ${vm.update?.name}", "⬇ ইনস্টল ${vm.update?.name}"),
+                    color = Accent,
+                ) { vm.installUpdate() }
+                vm.updateMessage?.let { Text(it, color = Gold, fontSize = 14.sp, modifier = Modifier.align(Alignment.CenterVertically)) }
+            }
+
+            Section(tr("Status", "অবস্থা"))
+            Text(
+                tr("Channels: ${vm.channels.size}  ·  showing: ${vm.visibleChannels.size}  ·  favorites: ${vm.favorites.size}",
+                    "চ্যানেল: ${vm.channels.size}  ·  দেখানো হচ্ছে: ${vm.visibleChannels.size}  ·  প্রিয়: ${vm.favorites.size}"),
+                fontSize = 15.sp, color = TextSecondary,
+            )
+            vm.loadError?.let { Text(tr("Last problem: ", "সর্বশেষ সমস্যা: ") + it, fontSize = 15.sp, color = LiveRed) }
+
+            Section(tr("Remote control", "রিমোট কন্ট্রোল"))
+            listOf(
+                tr("◀ / ▶  (also ▲ / ▼, CH− / CH+)  →  previous / next channel", "◀ / ▶  (▲ / ▼, CH− / CH+ ও)  →  আগের / পরের চ্যানেল"),
+                tr("OK  →  channel list & categories", "OK  →  চ্যানেল তালিকা ও ক্যাটাগরি"),
+                tr("Hold OK (or MENU / INFO)  →  options: favorites, lock, sleep timer, quality, pause/rewind",
+                    "OK চেপে ধরুন (বা MENU / INFO)  →  অপশন: প্রিয়, লক, স্লিপ টাইমার, কোয়ালিটি, পজ/রিওয়াইন্ড"),
+                tr("⏯ / ⏪ / ⏩ media keys  →  pause, rewind / forward 15 s", "⏯ / ⏪ / ⏩ বাটন  →  থামান, ১৫ সেকেন্ড পিছনে / সামনে"),
+                tr("0 – 9  →  jump to a channel number (in Favorites: ★ position)", "0 – 9  →  চ্যানেল নম্বরে যান (প্রিয়তে: ★ নম্বর)"),
+                tr("🔍 / mic key on home  →  voice search", "হোমে 🔍 / মাইক বাটন  →  ভয়েস সার্চ"),
+                tr("BACK  →  close panel · twice in player = channel grid · twice on home = exit",
+                    "BACK  →  প্যানেল বন্ধ · প্লেয়ারে দুইবার = চ্যানেল গ্রিড · হোমে দুইবার = বের হওয়া"),
+                tr("Phone: tap = list, tap right side = options, swipe up / down = change channel",
+                    "ফোন: ট্যাপ = তালিকা, ডানে ট্যাপ = অপশন, উপরে / নিচে সোয়াইপ = চ্যানেল বদল"),
+            ).forEach { Text(it, fontSize = 15.sp, color = TextSecondary, modifier = Modifier.padding(vertical = 2.dp)) }
+
+            Spacer(Modifier.height(24.dp))
+            Text("Amar Live TV  v$version", fontSize = 13.sp, color = TextSecondary)
         }
 
-        Section("Screen fit")
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Aspect.entries.forEach { a -> OptionChip(a.label, selected = vm.aspect == a) { vm.updateAspect(a) } }
+        when (pinMode) {
+            PinMode.CREATE -> PinDialog(
+                title = tr("Create a 4-digit PIN", "৪ সংখ্যার পিন তৈরি করুন"),
+                onSubmit = { vm.setPin(it); vm.unlocked = true; pinMode = PinMode.NONE; null },
+                onCancel = { pinMode = PinMode.NONE },
+            )
+            PinMode.VERIFY_TO_EDIT -> PinDialog(
+                title = tr("Enter PIN", "পিন দিন"),
+                onSubmit = { if (vm.checkPin(it)) { pinMode = PinMode.NONE; null } else tr("Wrong PIN", "ভুল পিন") },
+                onCancel = { pinMode = PinMode.NONE },
+            )
+            PinMode.NONE -> Unit
         }
-
-        Section("Channels", "Offline channels are found automatically in the background (every 6 hours).")
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OptionChip("Hide offline channels", selected = vm.hideOffline) { vm.updateHideOffline(!vm.hideOffline) }
-            OptionChip("Open last channel on start", selected = vm.resumeLast) { vm.updateResumeLast(!vm.resumeLast) }
-            TvButton(if (vm.checkProgress != null) "⏳  ${vm.checkProgress}" else "⟳  Check channels now") { vm.checkChannels() }
-        }
-
-        Section("Playlist link (M3U / M3U8)", "Bangladesh + India loads by default. Separate several links with a space.")
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            modifier = Modifier.fillMaxWidth().widthIn(max = 980.dp),
-            singleLine = true,
-            placeholder = { Text("http://example.com/playlist.m3u") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { save(text) }),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Accent, unfocusedBorderColor = TextSecondary,
-                focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary, cursorColor = Accent,
-            ),
-        )
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TvButton("✔  Save & Reload") { save(text) }
-            TvButton("Use built-in test list") { text = ""; save("") }
-        }
-        Spacer(Modifier.height(14.dp))
-        Text("Quick presets (free public lists from iptv-org) — pick one, then Save & Reload:", fontSize = 14.sp, color = TextSecondary)
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            presets.forEach { p -> OptionChip(p.title, selected = text.trim() == p.urls) { text = p.urls } }
-        }
-
-        Section("Status")
-        Text(
-            "Channels: ${vm.channels.size}  ·  online: ${vm.visibleChannels.size}  ·  offline: ${vm.offline.size}  ·  favorites: ${vm.favorites.size}",
-            fontSize = 15.sp, color = TextSecondary,
-        )
-        vm.loadError?.let { Text("Last problem: $it", fontSize = 15.sp, color = LiveRed) }
-
-        Section("Remote control")
-        listOf(
-            "◀ / ▶   (also ▲ / ▼, CH− / CH+)   →  previous / next channel",
-            "OK   →  channel list & categories over the video",
-            "Hold OK  (or MENU / INFO key)   →  favorites, stream info, quality, screen fit",
-            "0 – 9   →  type a channel number to jump straight to it",
-            "BACK   →  close panel  ·  twice in player = channel grid  ·  twice on home = exit",
-            "Phone: tap = channel list, tap right side = info, swipe up / down = change channel",
-        ).forEach { Text(it, fontSize = 15.sp, color = TextSecondary, modifier = Modifier.padding(vertical = 2.dp)) }
-
-        Spacer(Modifier.height(24.dp))
-        Text("Amar Live TV  v$version", fontSize = 13.sp, color = TextSecondary)
     }
 }
