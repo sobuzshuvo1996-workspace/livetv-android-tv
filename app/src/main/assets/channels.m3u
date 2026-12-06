@@ -1,0 +1,23 @@
+#EXTM3U
+# Built-in fallback list. These are PUBLIC TEST STREAMS used as placeholders.
+# Add your own playlist link from Settings to get real channels.
+#EXTINF:-1 tvg-country="BD" group-title="Bangladeshi",Sample Bangla 1 (Live test)
+https://cph-p2p-msl.akamaized.net/hls/live/2000341/test/master.m3u8
+#EXTINF:-1 tvg-country="BD" group-title="Bangladeshi",Sample Bangla 2
+https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
+#EXTINF:-1 tvg-country="IN" group-title="Indian",Sample India 1
+https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8
+#EXTINF:-1 tvg-country="IN" group-title="Indian",Sample India 2
+https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8
+#EXTINF:-1 group-title="Sports",Sample Sports 1 (DASH)
+https://dash.akamaized.net/akamai/bbb_30fps/bbb_30fps.mpd
+#EXTINF:-1 group-title="Sports",Sample Sports 2
+https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8
+#EXTINF:-1 group-title="News",Sample News 1
+https://storage.googleapis.com/shaka-demo-assets/angel-one-hls/hls.m3u8
+#EXTINF:-1 group-title="News",Sample News 2 (Live test)
+https://cph-p2p-msl.akamaized.net/hls/live/2000341/test/master.m3u8
+#EXTINF:-1 group-title="Entertainment",Sample Movies 1
+https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
+#EXTINF:-1 group-title="Entertainment",Sample Movies 2
+https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8
