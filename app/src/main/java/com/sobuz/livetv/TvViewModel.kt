@@ -307,7 +307,7 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---- settings ----
-    fun setExtraPlaylists(urls: String) { prefs.extraPlaylists = urls; extraPlaylists = prefs.extraPlaylists; reload() }
+    fun saveExtraPlaylists(urls: String) { prefs.extraPlaylists = urls; extraPlaylists = prefs.extraPlaylists; reload() }
 
     /** Opens an official YouTube live stream in the YouTube app. */
     fun openYouTube(context: android.content.Context, ch: com.sobuz.livetv.data.YtChannel) {
