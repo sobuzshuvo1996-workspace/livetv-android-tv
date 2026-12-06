@@ -39,3 +39,6 @@ Settings → paste one or more M3U/M3U8 links (separate with a space) → Save &
 ## Build it yourself
 - Android Studio (Ladybug or newer): File → Open → this folder → Build → Build APK(s).
 - Command line (JDK 17 + Android SDK): `gradle assembleRelease` → `app/build/outputs/apk/release/app-release.apk`.
+
+---
+Designed & developed by **Sobuz Islam Shuvo** · © 2026

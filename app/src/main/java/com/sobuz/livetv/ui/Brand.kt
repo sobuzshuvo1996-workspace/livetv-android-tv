@@ -10,6 +10,9 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -179,6 +182,7 @@ fun IntroScreen(withSound: Boolean, onFinish: () -> Unit) {
     val hit = seg(t, 1.45f, 2.3f)
     val shine = if (t in 1.6f..2.35f) seg(t, 1.6f, 2.35f) else -1f
     val tagline = seg(t, 1.75f, 2.25f)
+    val credit = easeOutCubic(seg(t, 1.95f, 2.5f))
     val out = 1f - seg(t, 2.85f, 3.3f)
     val glow = if (t >= 1.45f) (1f - hit) else 0f
 
@@ -235,5 +239,25 @@ fun IntroScreen(withSound: Boolean, onFinish: () -> Unit) {
                 fontSize = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 2.sp,
             )
         }
+        CreditLine(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 34.dp)
+                .graphicsLayer { translationY = 18f * (1f - credit) }
+                .alpha(credit)
+        )
+    }
+}
+
+/** "Designed & developed by Sobuz Islam Shuvo" */
+@Composable
+fun CreditLine(modifier: Modifier = Modifier, size: Int = 15) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(26.dp).height(1.dp).background(Color(0x669FD9BC)))
+        Spacer(Modifier.width(12.dp))
+        Text(tr("Designed & developed by ", "ডিজাইন ও ডেভেলপ করেছেন "), color = Color(0xFF9DB8AA), fontSize = size.sp)
+        Text(tr("Sobuz Islam Shuvo", "সবুজ ইসলাম শুভ"), color = Color.White, fontSize = size.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.width(12.dp))
+        Box(Modifier.width(26.dp).height(1.dp).background(Color(0x669FD9BC)))
     }
 }

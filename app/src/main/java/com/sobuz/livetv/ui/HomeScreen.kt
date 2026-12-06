@@ -267,6 +267,7 @@ private fun Splash() {
             Spacer(Modifier.height(14.dp))
             Text(tr("Loading channels…", "চ্যানেল লোড হচ্ছে…"), color = TextSecondary, fontSize = 15.sp)
         }
+        CreditLine(Modifier.align(Alignment.BottomCenter).padding(bottom = 30.dp))
     }
 }
 

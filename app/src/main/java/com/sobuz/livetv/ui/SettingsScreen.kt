@@ -30,6 +30,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -98,6 +100,7 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
     var text by remember { mutableStateOf(vm.playlistUrls) }
     var epgText by remember { mutableStateOf(vm.epgExtra) }
     var pinMode by remember { mutableStateOf(PinMode.NONE) }
+    var aboutTaps by remember { mutableIntStateOf(0) }
     val firstRequester = remember { FocusRequester() }
     val context = LocalContext.current
     val version = remember {
@@ -267,8 +270,34 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
                     "ফোন: ট্যাপ = তালিকা, ডানে ট্যাপ = অপশন, উপরে / নিচে সোয়াইপ = চ্যানেল বদল"),
             ).forEach { Text(it, fontSize = 15.sp, color = TextSecondary, modifier = Modifier.padding(vertical = 2.dp)) }
 
+            Section(tr("About", "অ্যাপ সম্পর্কে"))
+            FocusBox(
+                onClick = {
+                    aboutTaps++
+                    if (aboutTaps >= 5) {
+                        aboutTaps = 0
+                        Toast.makeText(context, tr("Made with ❤ in Dhaka, Bangladesh — thank you for watching!",
+                            "ঢাকা, বাংলাদেশে ❤ দিয়ে তৈরি — দেখার জন্য ধন্যবাদ!"), Toast.LENGTH_LONG).show()
+                    }
+                },
+                focusedScale = 1.03f,
+                contentAlignment = Alignment.CenterStart,
+                modifier = Modifier.widthIn(max = 720.dp),
+            ) {
+                Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AmarLogo(Modifier.height(64.dp))
+                    Spacer(Modifier.width(24.dp))
+                    Column {
+                        Text("Amar Live TV", color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Version ", "সংস্করণ ") + version, color = TextSecondary, fontSize = 14.sp)
+                        Spacer(Modifier.height(6.dp))
+                        Text(tr("Designed & developed by", "ডিজাইন ও ডেভেলপ করেছেন"), color = TextSecondary, fontSize = 13.sp)
+                        Text(tr("Sobuz Islam Shuvo", "সবুজ ইসলাম শুভ"), color = Accent, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                        Text("© 2026", color = TextSecondary, fontSize = 12.sp)
+                    }
+                }
+            }
             Spacer(Modifier.height(24.dp))
-            Text("Amar Live TV  v$version", fontSize = 13.sp, color = TextSecondary)
         }
 
         when (pinMode) {
