@@ -56,7 +56,9 @@ jobs:
           done
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk "AmarLiveTV-v1.0.${{ github.run_number }}.apk"
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "AmarLiveTV-v1.0.${{ github.run_number }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "AmarLiveTV.apk"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -67,5 +69,10 @@ jobs:
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Amar Live TV v1.0.${{ github.run_number }}
-          body: "Install on Android TV box: download the APK below, then `adb install -r AmarLiveTV-v1.0.${{ github.run_number }}.apk`"
-          files: AmarLiveTV-*.apk
+          body: |
+            **Amar Live TV** — download: https://github.com/sobuzshuvo1996-workspace/livetv-android-tv/releases/latest/download/AmarLiveTV.apk
+            Android TV box: open the link in the Downloader app. Phone: open the link and install.
+            Designed & developed by Sobuz Islam Shuvo
+          files: |
+            AmarLiveTV-*.apk
+            AmarLiveTV.apk
