@@ -22,7 +22,6 @@ import com.sobuz.livetv.data.SpeedTest
 import com.sobuz.livetv.data.StreamChecker
 import com.sobuz.livetv.data.StreamSource
 import com.sobuz.livetv.data.Updater
-import com.sobuz.livetv.data.YouTubeLive
 import com.sobuz.livetv.ui.I18n
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -71,7 +70,6 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     var epgExtra by mutableStateOf(prefs.epgExtra); private set
     var playlistUrls by mutableStateOf(prefs.playlistUrls); private set
     var extraPlaylists by mutableStateOf(prefs.extraPlaylists); private set
-    var ytOpening by mutableStateOf<String?>(null)
     var liteSetting by mutableStateOf(prefs.lite); private set
     var introEnabled by mutableStateOf(prefs.introEnabled); private set
     var introSound by mutableStateOf(prefs.introSound); private set
@@ -122,7 +120,7 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     private val byUrl: Map<String, Channel> by derivedStateOf { channels.associateBy { it.url } }
 
     val counts: Map<Category, Int> by derivedStateOf {
-        Category.entries.associateWith { if (it == Category.YOUTUBE) YouTubeLive.channels.size else channelsFor(it).size }
+        Category.entries.associateWith { channelsFor(it).size }
     }
 
     init {
@@ -201,7 +199,6 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
         Category.ALL -> visibleChannels
         Category.FAVORITES -> favorites.mapNotNull { byUrl[it] }
         Category.RECENT -> recent.mapNotNull { byUrl[it] }.filter { it.url !in hidden }
-        Category.YOUTUBE -> emptyList()
         else -> visibleChannels.filter { cat in it.categories }
     }
 
@@ -308,19 +305,6 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- settings ----
     fun saveExtraPlaylists(urls: String) { prefs.extraPlaylists = urls; extraPlaylists = prefs.extraPlaylists; reload() }
-
-    /** Opens an official YouTube live stream in the YouTube app. */
-    fun openYouTube(context: android.content.Context, ch: com.sobuz.livetv.data.YtChannel) {
-        if (ytOpening != null) return
-        viewModelScope.launch {
-            ytOpening = ch.name
-            val id = YouTubeLive.resolveLiveVideo(ch)
-            ytOpening = null
-            if (!YouTubeLive.open(context, ch, id)) {
-                android.widget.Toast.makeText(context, I18n.tr("YouTube app is not installed", "YouTube অ্যাপ ইনস্টল নেই"), android.widget.Toast.LENGTH_LONG).show()
-            }
-        }
-    }
 
     fun setPlaylist(urls: String) { prefs.playlistUrls = urls; playlistUrls = prefs.playlistUrls; reload() }
     fun updateQuality(q: Quality) { quality = q; prefs.quality = q }

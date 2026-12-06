@@ -4,7 +4,6 @@ enum class Category(val label: String, val bn: String, val special: Boolean = fa
     ALL("All Channels", "সব চ্যানেল"),
     FAVORITES("★ Favorites", "★ প্রিয়", special = true),
     BANGLADESHI("Bangladeshi", "বাংলাদেশি"),
-    YOUTUBE("▶ BD on YouTube", "▶ ইউটিউবে বাংলাদেশ", special = true),
     INDIAN("Indian", "ভারতীয়"),
     SPORTS("Sports", "খেলা"),
     NEWS("News", "সংবাদ"),

@@ -57,7 +57,6 @@ import com.sobuz.livetv.TvViewModel
 import com.sobuz.livetv.data.Category
 import com.sobuz.livetv.data.ChannelRepository
 import com.sobuz.livetv.data.nowAndNext
-import com.sobuz.livetv.data.YouTubeLive
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 
@@ -171,9 +170,7 @@ fun HomeScreen(vm: TvViewModel) {
             Spacer(Modifier.height(8.dp))
 
             // ---------- channel grid ----------
-            if (vm.homeCategory == Category.YOUTUBE) {
-                YouTubeGrid(vm)
-            } else if (list.isEmpty()) {
+            if (list.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         when (vm.homeCategory) {
@@ -272,7 +269,7 @@ private fun Splash() {
             Spacer(Modifier.height(14.dp))
             Text(tr("Loading channels…", "চ্যানেল লোড হচ্ছে…"), color = TextSecondary, fontSize = 15.sp)
         }
-        CreditLine(Modifier.align(Alignment.BottomCenter).padding(bottom = 30.dp))
+        CreditLine(Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = 20.dp))
     }
 }
 
@@ -290,44 +287,3 @@ private fun statusText(vm: TvViewModel): String {
     return tr("${vm.visibleChannels.size} channels", "${vm.visibleChannels.size}টি চ্যানেল") + "  ·  $src$hidden$progress$epg$err"
 }
 
-@Composable
-private fun YouTubeGrid(vm: TvViewModel) {
-    val context = LocalContext.current
-    Column {
-        Text(
-            tr("Official live streams from the channels' own YouTube pages — opens in the YouTube app.",
-                "চ্যানেলগুলোর নিজস্ব YouTube-এর অফিসিয়াল লাইভ — YouTube অ্যাপে খুলবে।"),
-            color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 12.dp, bottom = 4.dp),
-        )
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 170.dp),
-            contentPadding = PaddingValues(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            items(YouTubeLive.channels.size) { i ->
-                val ch = YouTubeLive.channels[i]
-                val opening = vm.ytOpening == ch.name
-                FocusBox(onClick = { vm.openYouTube(context, ch) }, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f)) { focused ->
-                    Column(
-                        Modifier.fillMaxSize().padding(10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        ChannelLogo(ch.name, null, 46.dp, Modifier.fillMaxWidth().height(52.dp))
-                        Spacer(Modifier.height(6.dp))
-                        Text(tr(ch.name, ch.bn), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium, color = TextPrimary)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (opening) CircularProgressIndicator(color = Accent, strokeWidth = 2.dp, modifier = Modifier.size(12.dp))
-                            else Text("▶", color = LiveRed, fontSize = 11.sp)
-                            Text(if (opening) tr("  opening…", "  খুলছে…") else "  YouTube Live", fontSize = 11.sp,
-                                color = if (focused) Accent else TextSecondary)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}

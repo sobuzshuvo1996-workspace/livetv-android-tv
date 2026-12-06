@@ -487,7 +487,7 @@ private fun EpgLine(now: Programme?, next: Programme?) {
 
 @Composable
 private fun ChannelDrawer(vm: TvViewModel, onInfo: () -> Unit, onPick: (Category, Channel) -> Unit) {
-    var cat by remember { mutableStateOf(if (vm.playCategory == Category.YOUTUBE) Category.ALL else vm.playCategory) }
+    var cat by remember { mutableStateOf(vm.playCategory) }
     val list = remember(cat, vm.visibleChannels, vm.favorites, vm.recent) { vm.channelsFor(cat) }
     val listState = rememberLazyListState()
     val current = vm.currentChannel
@@ -524,7 +524,7 @@ private fun ChannelDrawer(vm: TvViewModel, onInfo: () -> Unit, onPick: (Category
             Spacer(Modifier.height(4.dp))
             Text(tr("CATEGORIES", "ক্যাটাগরি"), color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
-            Category.entries.filter { it != Category.YOUTUBE }.forEach { c ->
+            Category.entries.forEach { c ->
                 FocusBox(
                     onClick = { cat = c },
                     onFocused = { cat = c },

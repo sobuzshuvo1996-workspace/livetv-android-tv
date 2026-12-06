@@ -241,23 +241,19 @@ fun IntroScreen(withSound: Boolean, onFinish: () -> Unit) {
         }
         CreditLine(
             Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 34.dp)
+                .align(Alignment.BottomEnd)
+                .padding(end = 28.dp, bottom = 20.dp)
                 .graphicsLayer { translationY = 18f * (1f - credit) }
                 .alpha(credit)
         )
     }
 }
 
-/** "Designed & developed by Sobuz Islam Shuvo" */
+/** Small "Designed & developed by Sobuz Islam Shuvo" credit, shown in the bottom-right corner. */
 @Composable
-fun CreditLine(modifier: Modifier = Modifier, size: Int = 15) {
+fun CreditLine(modifier: Modifier = Modifier, size: Int = 11) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(26.dp).height(1.dp).background(Color(0x669FD9BC)))
-        Spacer(Modifier.width(12.dp))
-        Text(tr("Designed & developed by ", "ডিজাইন ও ডেভেলপ করেছেন "), color = Color(0xFF9DB8AA), fontSize = size.sp)
-        Text(tr("Sobuz Islam Shuvo", "সবুজ ইসলাম শুভ"), color = Color.White, fontSize = size.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.width(12.dp))
-        Box(Modifier.width(26.dp).height(1.dp).background(Color(0x669FD9BC)))
+        Text(tr("Designed & developed by ", "ডিজাইন ও ডেভেলপ: "), color = Color(0xFF8FA99B), fontSize = size.sp)
+        Text(tr("Sobuz Islam Shuvo", "সবুজ ইসলাম শুভ"), color = Color(0xFFDDEEE4), fontSize = size.sp, fontWeight = FontWeight.SemiBold)
     }
 }
