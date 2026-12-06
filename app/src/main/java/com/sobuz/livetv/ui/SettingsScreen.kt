@@ -177,6 +177,11 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
                     selected = vm.lite,
                 ) { vm.updateLite(!vm.lite) }
             }
+            Spacer(Modifier.height(10.dp))
+            ChipRow {
+                OptionChip(tr("Opening animation", "শুরুর অ্যানিমেশন"), selected = vm.introEnabled) { vm.updateIntro(!vm.introEnabled) }
+                OptionChip(tr("Opening sound", "শুরুর সাউন্ড"), selected = vm.introSound) { vm.updateIntroSound(!vm.introSound) }
+            }
             Text(tr("Lite mode turns off logos and animations for weak boxes.", "লাইট মোডে লোগো ও অ্যানিমেশন বন্ধ থাকে — দুর্বল বক্সে দ্রুত চলে।"),
                 fontSize = 13.sp, color = TextSecondary, modifier = Modifier.padding(top = 6.dp))
 

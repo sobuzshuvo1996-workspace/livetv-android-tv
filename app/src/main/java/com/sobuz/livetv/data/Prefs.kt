@@ -98,6 +98,14 @@ class Prefs(context: Context) {
         get() = lines("locked_channels").toSet()
         set(v) = putLines("locked_channels", v)
 
+    var introEnabled: Boolean
+        get() = sp.getBoolean("intro", true)
+        set(v) = sp.edit().putBoolean("intro", v).apply()
+
+    var introSound: Boolean
+        get() = sp.getBoolean("intro_sound", true)
+        set(v) = sp.edit().putBoolean("intro_sound", v).apply()
+
     var lastUpdateCheck: Long
         get() = sp.getLong("last_update_check", 0L)
         set(v) = sp.edit().putLong("last_update_check", v).apply()

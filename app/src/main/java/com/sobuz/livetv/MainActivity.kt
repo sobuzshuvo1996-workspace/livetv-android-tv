@@ -20,6 +20,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.media3.common.util.UnstableApi
 import com.sobuz.livetv.player.PlayerController
 import com.sobuz.livetv.ui.HomeScreen
+import com.sobuz.livetv.ui.IntroScreen
 import com.sobuz.livetv.ui.LiveTvTheme
 import com.sobuz.livetv.ui.PlayerScreen
 import com.sobuz.livetv.ui.SearchScreen
@@ -55,7 +56,9 @@ class MainActivity : ComponentActivity() {
                         controller.onStreamFailed = null
                     }
                 }
-                Crossfade(targetState = vm.screen, animationSpec = tween(if (vm.lite) 0 else 180), label = "screen") { screen ->
+                if (!vm.introDone) {
+                    IntroScreen(withSound = vm.introSound, onFinish = { vm.finishIntro() })
+                } else Crossfade(targetState = vm.screen, animationSpec = tween(if (vm.lite) 0 else 220), label = "screen") { screen ->
                     when (screen) {
                         Screen.HOME -> HomeScreen(vm)
                         Screen.PLAYER -> PlayerScreen(vm, controller)

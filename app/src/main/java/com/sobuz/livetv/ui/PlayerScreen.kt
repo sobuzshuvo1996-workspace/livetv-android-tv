@@ -384,7 +384,7 @@ private fun CenterCard(content: @Composable () -> Unit) {
         Column(
             Modifier
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color(0xE6101820))
+                .background(Color(0xE60B1C13))
                 .padding(horizontal = 32.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) { content() }
@@ -411,7 +411,7 @@ private fun ChannelBanner(vm: TvViewModel, controller: PlayerController, channel
             .padding(start = 32.dp, end = 32.dp, bottom = 30.dp)
             .widthIn(max = 1000.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(Brush.horizontalGradient(listOf(Color(0xF0101820), Color(0xE00B0F14))))
+            .background(Brush.horizontalGradient(listOf(Color(0xF00B1C13), Color(0xE005110B))))
             .padding(horizontal = 24.dp, vertical = 14.dp),
     ) {
         if (digits.isNotEmpty()) {
@@ -472,7 +472,7 @@ private fun EpgLine(now: Programme?, next: Programme?) {
             Text(now.title, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false))
             Spacer(Modifier.width(10.dp))
-            Box(Modifier.width(80.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF2A3644))) {
+            Box(Modifier.width(80.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF244232))) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(Accent))
             }
             Spacer(Modifier.width(16.dp))
@@ -513,7 +513,7 @@ private fun ChannelDrawer(vm: TvViewModel, onInfo: () -> Unit, onPick: (Category
         Modifier
             .fillMaxHeight()
             .pointerInput(Unit) { detectTapGestures { } }
-            .background(Brush.horizontalGradient(listOf(Color(0xF20B0F14), Color(0xD90B0F14))))
+            .background(Brush.horizontalGradient(listOf(Color(0xF205110B), Color(0xD905110B))))
             .padding(vertical = 24.dp, horizontal = 20.dp)
     ) {
         Column(Modifier.width(catWidth).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -617,7 +617,7 @@ private fun InfoPanel(vm: TvViewModel, controller: PlayerController, channel: Ch
             .width(panelWidth)
             .fillMaxHeight()
             .pointerInput(Unit) { detectTapGestures { } }
-            .background(Brush.horizontalGradient(listOf(Color(0xD90B0F14), Color(0xF20B0F14))))
+            .background(Brush.horizontalGradient(listOf(Color(0xD905110B), Color(0xF205110B))))
             .verticalScroll(rememberScrollState())
             .padding(26.dp),
     ) {

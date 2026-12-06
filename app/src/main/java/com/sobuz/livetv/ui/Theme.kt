@@ -8,15 +8,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 
-val Accent = Color(0xFF00B4FF)
+val Accent = Color(0xFF22D184)
 val LiveRed = Color(0xFFFF3B30)
 val Gold = Color(0xFFFFC233)
-val Bg = Color(0xFF0B0F14)
-val CardBg = Color(0xFF161D26)
-val CardFocused = Color(0xFF1F3446)
-val CardSelected = Color(0xFF1A2633)
-val TextPrimary = Color(0xFFEAF0F6)
-val TextSecondary = Color(0xFF9AA7B5)
+val Bg = Color(0xFF05110B)
+val CardBg = Color(0xFF0F2119)
+val CardFocused = Color(0xFF184030)
+val CardSelected = Color(0xFF122C20)
+val TextPrimary = Color(0xFFF0F8F3)
+val TextSecondary = Color(0xFF9DB8AA)
 
 @Composable
 fun LiveTvTheme(content: @Composable () -> Unit) {

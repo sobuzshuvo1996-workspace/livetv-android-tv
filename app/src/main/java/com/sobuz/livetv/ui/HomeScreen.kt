@@ -108,18 +108,15 @@ fun HomeScreen(vm: TvViewModel) {
         Column(
             Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xFF111A24), Bg, Bg)))
+                .background(Brush.verticalGradient(listOf(Color(0xFF0D2A1D), Bg, Bg)))
                 .padding(horizontal = 40.dp, vertical = 22.dp)
         ) {
             // ---------- top bar ----------
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(12.dp).clip(CircleShape).background(LiveRed))
-                Spacer(Modifier.width(10.dp))
+                AmarLogo(Modifier.height(44.dp))
+                Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text("AMAR ", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Accent)
-                        Text("LIVE TV", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
-                    }
+                    Text(tr("Live TV", "লাইভ টিভি"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
                     Text(statusText(vm), fontSize = 13.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 ClockText(fontSize = 18, showDate = true)
@@ -230,7 +227,7 @@ private fun UpdateDialog(vm: TvViewModel, name: String) {
             Modifier
                 .widthIn(max = 560.dp)
                 .clip(RoundedCornerShape(20.dp))
-                .background(Color(0xFF121A24))
+                .background(Color(0xFF0E2018))
                 .padding(28.dp),
         ) {
             Text(tr("Update available", "নতুন আপডেট এসেছে"), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -258,16 +255,11 @@ private fun UpdateDialog(vm: TvViewModel, name: String) {
 @Composable
 private fun Splash() {
     Box(
-        Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0xFF14273A), Bg))),
+        Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0xFF0E3A27), Bg))),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(18.dp).clip(CircleShape).background(LiveRed))
-                Spacer(Modifier.width(14.dp))
-                Text("AMAR ", fontSize = 46.sp, fontWeight = FontWeight.ExtraBold, color = Accent)
-                Text("LIVE TV", fontSize = 46.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
-            }
+            AmarLogo(Modifier.width(360.dp))
             Spacer(Modifier.height(8.dp))
             Text("Bangla • India • Sports • News", fontSize = 16.sp, color = TextSecondary)
             Spacer(Modifier.height(36.dp))

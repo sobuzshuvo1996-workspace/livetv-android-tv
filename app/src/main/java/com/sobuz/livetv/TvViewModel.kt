@@ -70,6 +70,10 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     var epgExtra by mutableStateOf(prefs.epgExtra); private set
     var playlistUrls by mutableStateOf(prefs.playlistUrls); private set
     var liteSetting by mutableStateOf(prefs.lite); private set
+    var introEnabled by mutableStateOf(prefs.introEnabled); private set
+    var introSound by mutableStateOf(prefs.introSound); private set
+    /** Opening animation finished (or switched off). */
+    var introDone by mutableStateOf(!prefs.introEnabled); private set
     val lowRamDevice: Boolean = run {
         val am = app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         am.isLowRamDevice || am.memoryClass <= 128
@@ -176,8 +180,13 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
 
     fun programmesFor(ch: Channel?): List<Programme> = ch?.let { epg[it.url] } ?: emptyList()
 
+    fun finishIntro() {
+        introDone = true
+        if (!loading) maybeResume()
+    }
+
     private fun maybeResume() {
-        if (resumedOnce) return
+        if (resumedOnce || !introDone) return
         resumedOnce = true
         if (!resumeLast || screen != Screen.HOME) return
         val ch = prefs.lastChannelUrl?.let { byUrl[it] } ?: return
@@ -303,6 +312,8 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     fun updateAutoStart(v: Boolean) { autoStart = v; prefs.autoStart = v }
     fun updateBangla(v: Boolean) { I18n.bangla = v; prefs.bangla = v }
     fun updateLite(v: Boolean?) { liteSetting = v; prefs.lite = v }
+    fun updateIntro(v: Boolean) { introEnabled = v; prefs.introEnabled = v }
+    fun updateIntroSound(v: Boolean) { introSound = v; prefs.introSound = v }
     fun updateEpg(enabled: Boolean) { epgEnabled = enabled; prefs.epgEnabled = enabled; loadEpg(force = false) }
     fun updateEpgExtra(v: String) { prefs.epgExtra = v; epgExtra = prefs.epgExtra; loadEpg(force = true) }
 

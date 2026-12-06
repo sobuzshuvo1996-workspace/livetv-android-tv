@@ -73,7 +73,7 @@ fun PinDialog(title: String, subtitle: String? = null, onSubmit: (String) -> Str
         Column(
             Modifier
                 .clip(RoundedCornerShape(20.dp))
-                .background(Color(0xFF121A24))
+                .background(Color(0xFF0E2018))
                 .padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -84,7 +84,7 @@ fun PinDialog(title: String, subtitle: String? = null, onSubmit: (String) -> Str
                 repeat(4) { i ->
                     Box(
                         Modifier.size(18.dp).clip(CircleShape)
-                            .background(if (i < pin.length) Accent else Color(0xFF2A3644))
+                            .background(if (i < pin.length) Accent else Color(0xFF244232))
                     )
                 }
             }
