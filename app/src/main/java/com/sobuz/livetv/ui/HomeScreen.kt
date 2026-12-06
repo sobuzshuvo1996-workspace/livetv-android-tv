@@ -57,11 +57,19 @@ import com.sobuz.livetv.TvViewModel
 import com.sobuz.livetv.data.Category
 import com.sobuz.livetv.data.ChannelRepository
 import com.sobuz.livetv.data.nowAndNext
+import com.sobuz.livetv.data.Channel
+import com.sobuz.livetv.player.PlayerController
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 
+@OptIn(UnstableApi::class)
 @Composable
-fun HomeScreen(vm: TvViewModel) {
+fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
     val context = LocalContext.current
     var lastBack by remember { mutableLongStateOf(0L) }
     BackHandler {
@@ -85,6 +93,22 @@ fun HomeScreen(vm: TvViewModel) {
     val lastRequester = remember { FocusRequester() }
     val lastIndex = remember(list, vm.lastPlayedUrl) { list.indexOfFirst { it.url == vm.lastPlayedUrl } }
     val now = remember(vm.epg) { System.currentTimeMillis() }
+
+    // ---------- live preview of the focused channel ----------
+    var previewTarget by remember { mutableStateOf<Channel?>(null) }
+    var previewing by remember { mutableStateOf<Channel?>(null) }
+    val previewOn = vm.previewEnabled && !vm.lite
+    LaunchedEffect(previewTarget, previewOn) {
+        val t = previewTarget
+        if (previewing != null && previewing?.url != t?.url) { controller.stop(); previewing = null }
+        if (t == null || !previewOn || vm.isLocked(t) || vm.isOffline(t)) return@LaunchedEffect
+        delay(1300)
+        controller.preview(t, vm.orderedStreams(t))
+        previewing = t
+    }
+    DisposableEffect(Unit) {
+        onDispose { if (vm.screen != Screen.PLAYER) controller.stop() }
+    }
 
     LaunchedEffect(Unit) {
         if (lastIndex >= 0) {
@@ -206,6 +230,8 @@ fun HomeScreen(vm: TvViewModel) {
                             locked = vm.pinSet && (ch.url in vm.lockedChannels || ch.categories.any { it.name in vm.lockedCategories }),
                             numberText = if (isFav) "★%d".format(index + 1) else null,
                             nowTitle = nowTitle,
+                            onFocusChange = { f -> if (f) previewTarget = ch else if (previewTarget?.url == ch.url) previewTarget = null },
+                            previewPlayer = if (previewing?.url == ch.url) controller.player else null,
                             modifier = if (index == lastIndex) Modifier.focusRequester(lastRequester) else Modifier,
                             onClick = { vm.open(vm.homeCategory, ch) },
                         )

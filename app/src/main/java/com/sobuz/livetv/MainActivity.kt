@@ -26,6 +26,11 @@ import com.sobuz.livetv.ui.PlayerScreen
 import com.sobuz.livetv.ui.SearchScreen
 import com.sobuz.livetv.ui.SettingsScreen
 import com.sobuz.livetv.ui.UiPrefs
+import com.sobuz.livetv.ui.ReminderPopup
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import kotlinx.coroutines.delay
 
 @OptIn(UnstableApi::class)
 class MainActivity : ComponentActivity() {
@@ -48,6 +53,8 @@ class MainActivity : ComponentActivity() {
             LiveTvTheme {
                 LaunchedEffect(vm.quality) { controller.applyQuality(vm.quality) }
                 LaunchedEffect(vm.lite) { UiPrefs.lite = vm.lite }
+                LaunchedEffect(vm.evenVolume, vm.nightMode) { controller.setAudioFx(vm.evenVolume, vm.nightMode) }
+                LaunchedEffect(Unit) { while (true) { vm.checkReminders(); delay(20_000) } }
                 DisposableEffect(vm) {
                     controller.onDead = { ch -> vm.markChannelDead(ch) }
                     controller.onStreamFailed = { url -> vm.markDead(url) }
@@ -56,15 +63,18 @@ class MainActivity : ComponentActivity() {
                         controller.onStreamFailed = null
                     }
                 }
+                Box(Modifier.fillMaxSize()) {
                 if (!vm.introDone) {
                     IntroScreen(withSound = vm.introSound, onFinish = { vm.finishIntro() })
                 } else Crossfade(targetState = vm.screen, animationSpec = tween(if (vm.lite) 0 else 220), label = "screen") { screen ->
                     when (screen) {
-                        Screen.HOME -> HomeScreen(vm)
+                        Screen.HOME -> HomeScreen(vm, controller)
                         Screen.PLAYER -> PlayerScreen(vm, controller)
                         Screen.SETTINGS -> SettingsScreen(vm, onApplyQuality = { controller.applyQuality(it) })
                         Screen.SEARCH -> SearchScreen(vm)
                     }
+                }
+                vm.activeReminder?.let { r -> if (vm.introDone) ReminderPopup(vm, r) }
                 }
             }
         }
@@ -83,6 +93,11 @@ class MainActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         vm.inPip = isInPictureInPictureMode
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (vm.screen != Screen.PLAYER) controller.stop() // stop the home preview in the background
     }
 
     override fun onDestroy() {

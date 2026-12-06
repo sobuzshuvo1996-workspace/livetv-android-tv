@@ -102,12 +102,13 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
     var extraText by remember { mutableStateOf(vm.extraPlaylists) }
     var pinMode by remember { mutableStateOf(PinMode.NONE) }
     var aboutTaps by remember { mutableIntStateOf(0) }
+    var phoneSetup by remember { mutableStateOf(false) }
     val firstRequester = remember { FocusRequester() }
     val context = LocalContext.current
     val version = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""
     }
-    BackHandler(enabled = pinMode == PinMode.NONE) { back() }
+    BackHandler(enabled = pinMode == PinMode.NONE && !phoneSetup) { back() }
     LaunchedEffect(Unit) { withFrameNanos { }; runCatching { firstRequester.requestFocus() } }
     // Parental-lock settings need the PIN when one exists
     val lockEditable = !vm.pinSet || vm.unlocked
@@ -136,6 +137,28 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
                 OptionChip("বাংলা", selected = I18n.bangla) { vm.updateBangla(true) }
             }
 
+            Section(tr("Set up from phone", "ফোন দিয়ে সেটআপ"),
+                tr("Paste long playlist links from your phone instead of typing with the remote. Backup & restore are there too.",
+                    "রিমোটে টাইপ না করে ফোন থেকে লম্বা প্লেলিস্ট লিংক বসান। ব্যাকআপ ও রিস্টোরও সেখানে।"))
+            TvButton(tr("📱 Open phone setup (QR code)", "📱 ফোন সেটআপ খুলুন (QR কোড)"), color = Accent) { phoneSetup = true }
+
+            Section(tr("Sound", "সাউন্ড"), tr("Even volume keeps loud and quiet channels at a similar level.",
+                "সমান ভলিউম: জোরে আর আস্তে চ্যানেলের আওয়াজ কাছাকাছি রাখে।"))
+            ChipRow {
+                OptionChip(tr("Even volume", "সমান ভলিউম"), selected = vm.evenVolume) { vm.updateEvenVolume(!vm.evenVolume) }
+                OptionChip(tr("Night mode (soft bangs, clear speech)", "নাইট মোড (বিকট শব্দ কম, কথা পরিষ্কার)"), selected = vm.nightMode) { vm.updateNightMode(!vm.nightMode) }
+            }
+
+            Section(tr("Are you still watching?", "আপনি কি এখনো দেখছেন?"),
+                tr("Stops playback when no button was pressed for a long time – saves data and power.",
+                    "অনেকক্ষণ কোনো বাটন না চাপলে বন্ধ করে দেয় – ডাটা ও বিদ্যুৎ বাঁচে।"))
+            ChipRow {
+                OptionChip(tr("Off", "বন্ধ"), selected = vm.stillWatchingHours == 0) { vm.updateStillWatching(0) }
+                listOf(2, 3, 4, 6).forEach { h ->
+                    OptionChip(tr("After $h hours", "$h ঘণ্টা পর"), selected = vm.stillWatchingHours == h) { vm.updateStillWatching(h) }
+                }
+            }
+
             Section(tr("Video quality", "ভিডিও কোয়ালিটি"), tr("Auto adjusts to your internet speed and is the smoothest.", "অটো আপনার নেটের গতি অনুযায়ী বদলায় — সবচেয়ে স্মুথ।"))
             ChipRow {
                 Quality.entries.forEach { q -> OptionChip(q.title, selected = vm.quality == q) { vm.updateQuality(q); onApplyQuality(q) } }
@@ -155,6 +178,7 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
                 OptionChip(tr("Hide offline channels", "বন্ধ চ্যানেল লুকান"), selected = vm.hideOffline) { vm.updateHideOffline(!vm.hideOffline) }
                 OptionChip(tr("Auto-skip offline channels", "বন্ধ চ্যানেল নিজে থেকে পার"), selected = vm.autoSkip) { vm.updateAutoSkip(!vm.autoSkip) }
                 OptionChip(tr("Open last channel on start", "শুরুতে শেষ চ্যানেল চালু"), selected = vm.resumeLast) { vm.updateResumeLast(!vm.resumeLast) }
+                OptionChip(tr("Live preview on home", "হোমে লাইভ প্রিভিউ"), selected = vm.previewEnabled) { vm.updatePreview(!vm.previewEnabled) }
             }
             Spacer(Modifier.height(10.dp))
             ChipRow {
@@ -324,5 +348,6 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
             )
             PinMode.NONE -> Unit
         }
+        if (phoneSetup) PhoneSetupDialog(vm) { phoneSetup = false }
     }
 }

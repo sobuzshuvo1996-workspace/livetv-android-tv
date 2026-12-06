@@ -93,7 +93,8 @@ class ChannelRepository(private val context: Context, private val prefs: Prefs) 
                 number = i + 1,
                 name = first.name.replace(Regex("""\s*\((\d{3,4}p|\d{3,4}i)\)"""), "").trim(),
                 streams = list.map { (r, _) -> StreamSource(r.url, r.userAgent, r.referrer) },
-                logo = list.firstNotNullOfOrNull { it.first.logo },
+                logo = list.firstNotNullOfOrNull { it.first.logo }
+                    ?: LogoFallback.find(context, list.firstOrNull { it.first.tvgId.isNotBlank() }?.first?.tvgId ?: "", first.name),
                 group = first.group,
                 tvgId = list.firstOrNull { it.first.tvgId.isNotBlank() }?.first?.tvgId ?: "",
                 categories = Categorizer.categorize(

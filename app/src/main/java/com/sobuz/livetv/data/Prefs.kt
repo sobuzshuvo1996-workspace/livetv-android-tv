@@ -111,6 +111,67 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("intro_sound", true)
         set(v) = sp.edit().putBoolean("intro_sound", v).apply()
 
+    var evenVolume: Boolean
+        get() = sp.getBoolean("even_volume", true)
+        set(v) = sp.edit().putBoolean("even_volume", v).apply()
+
+    var nightMode: Boolean
+        get() = sp.getBoolean("night_mode", false)
+        set(v) = sp.edit().putBoolean("night_mode", v).apply()
+
+    /** Hours without any button press before "Are you still watching?" (0 = off). */
+    var stillWatchingHours: Int
+        get() = sp.getInt("still_watching", 3)
+        set(v) = sp.edit().putInt("still_watching", v).apply()
+
+    var previewEnabled: Boolean
+        get() = sp.getBoolean("preview", true)
+        set(v) = sp.edit().putBoolean("preview", v).apply()
+
+    /** Programme reminders, one per line: channelUrl|startMs|title|channelName */
+    var reminders: List<String>
+        get() = lines("reminders")
+        set(v) = putLines("reminders", v)
+
+    /** Everything as JSON (for backup). */
+    fun exportJson(): String {
+        val o = org.json.JSONObject()
+        sp.all.forEach { (k, v) ->
+            val e = org.json.JSONObject()
+            when (v) {
+                is Boolean -> e.put("t", "b").put("v", v)
+                is Int -> e.put("t", "i").put("v", v)
+                is Long -> e.put("t", "l").put("v", v)
+                is Float -> e.put("t", "f").put("v", v.toDouble())
+                is String -> e.put("t", "s").put("v", v)
+                is Set<*> -> e.put("t", "set").put("v", org.json.JSONArray(v.map { it.toString() }))
+                else -> return@forEach
+            }
+            o.put(k, e)
+        }
+        return org.json.JSONObject().put("app", "AmarLiveTV").put("version", 1).put("prefs", o).toString(2)
+    }
+
+    /** Restores a backup made by [exportJson]. Returns false if the text is not a valid backup. */
+    fun importJson(text: String): Boolean = runCatching {
+        val root = org.json.JSONObject(text)
+        if (root.optString("app") != "AmarLiveTV") return false
+        val o = root.getJSONObject("prefs")
+        val ed = sp.edit().clear()
+        o.keys().forEach { k ->
+            val e = o.getJSONObject(k)
+            when (e.getString("t")) {
+                "b" -> ed.putBoolean(k, e.getBoolean("v"))
+                "i" -> ed.putInt(k, e.getInt("v"))
+                "l" -> ed.putLong(k, e.getLong("v"))
+                "f" -> ed.putFloat(k, e.getDouble("v").toFloat())
+                "s" -> ed.putString(k, e.getString("v"))
+                "set" -> { val a = e.getJSONArray("v"); ed.putStringSet(k, (0 until a.length()).map { a.getString(it) }.toSet()) }
+            }
+        }
+        ed.commit()
+    }.getOrDefault(false)
+
     var lastUpdateCheck: Long
         get() = sp.getLong("last_update_check", 0L)
         set(v) = sp.edit().putLong("last_update_check", v).apply()

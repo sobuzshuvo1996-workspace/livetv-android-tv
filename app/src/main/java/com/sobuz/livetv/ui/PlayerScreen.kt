@@ -104,6 +104,8 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
     var lastBack by remember { mutableLongStateOf(0L) }
     val rootFocus = remember { FocusRequester() }
     val okLong = remember { booleanArrayOf(false) }
+    var lastInput by remember { mutableLongStateOf(SystemClock.uptimeMillis()) }
+    var askStillWatching by remember { mutableStateOf(false) }
     val buffering by controller.buffering.collectAsState()
     val status by controller.status.collectAsState()
     val paused by controller.paused.collectAsState()
@@ -176,6 +178,18 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
         }
     }
 
+    // "Are you still watching?" after N hours without any button press
+    LaunchedEffect(lastInput, vm.stillWatchingHours) {
+        askStillWatching = false
+        val h = vm.stillWatchingHours
+        if (h <= 0) return@LaunchedEffect
+        delay(h * 3600_000L)
+        askStillWatching = true
+        delay(60_000)
+        controller.stop()
+        (context as? Activity)?.finish()
+    }
+
     // Number keys: type 1..9999 then wait
     LaunchedEffect(digits) {
         if (digits.isNotEmpty()) {
@@ -213,6 +227,7 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
             // Touch (phones): tap = channel list, tap right third = info, swipe up/down = change channel
             .pointerInput(Unit) {
                 detectTapGestures { pos ->
+                    lastInput = SystemClock.uptimeMillis()
                     overlay = when {
                         overlay != Overlay.NONE -> Overlay.NONE
                         pos.x > size.width * 0.66f -> Overlay.INFO
@@ -235,6 +250,11 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
             }
             .onPreviewKeyEvent { e ->
                 val isDown = e.type == KeyEventType.KeyDown
+                if (isDown) lastInput = SystemClock.uptimeMillis()
+                if (askStillWatching) {
+                    if (!isDown) lastInput = SystemClock.uptimeMillis()
+                    return@onPreviewKeyEvent true
+                }
                 // Media keys work everywhere
                 when (e.key) {
                     Key.MediaPlayPause, Key.MediaPlay, Key.MediaPause -> { if (isDown) controller.togglePause(); return@onPreviewKeyEvent true }
@@ -365,6 +385,22 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
             modifier = Modifier.align(Alignment.CenterEnd),
         ) {
             if (channel != null) InfoPanel(vm, controller, channel) { overlay = Overlay.NONE }
+        }
+
+        if (askStillWatching) {
+            var secs by remember { mutableIntStateOf(60) }
+            LaunchedEffect(Unit) { while (secs > 0) { delay(1000); secs-- } }
+            Box(Modifier.fillMaxSize().background(Color(0xB3000000)), contentAlignment = Alignment.Center) {
+                Column(
+                    Modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xFF0E2018)).padding(30.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(tr("Are you still watching?", "আপনি কি এখনো দেখছেন?"), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Text(tr("Press any button to keep watching. Stopping in $secs s to save data.",
+                        "দেখতে থাকলে যেকোনো বাটন চাপুন। ডাটা বাঁচাতে $secs সেকেন্ড পর বন্ধ হবে।"), color = TextSecondary, fontSize = 15.sp)
+                }
+            }
         }
 
         if (locked && channel != null) {
@@ -629,10 +665,26 @@ private fun InfoPanel(vm: TvViewModel, controller: PlayerController, channel: Ch
             Text(now.title, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             now.desc?.let { Text(it, color = TextSecondary, fontSize = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis) }
         }
-        if (next != null) {
-            Spacer(Modifier.height(6.dp))
-            Text(tr("NEXT  ", "পরে  ") + timeText(next.start) + "   " + next.title, color = TextSecondary, fontSize = 13.sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val upcoming = remember(channel, vm.epg) {
+            val t = System.currentTimeMillis()
+            vm.programmesFor(channel).filter { it.start > t }.take(5)
+        }
+        if (upcoming.isNotEmpty()) {
+            SectionTitle(tr("COMING UP  ·  🔔 = remind me", "পরবর্তী অনুষ্ঠান  ·  🔔 = মনে করিয়ে দিন"))
+            upcoming.forEach { p ->
+                val on = vm.hasReminder(channel, p)
+                FocusBox(
+                    onClick = { vm.toggleReminder(channel, p) },
+                    selected = on, focusedScale = 1.03f, contentAlignment = Alignment.CenterStart,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                ) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(timeText(p.start), color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(74.dp))
+                        Text(p.title, color = TextPrimary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text(if (on) "🔔" else "🔕", fontSize = 14.sp)
+                    }
+                }
+            }
         }
 
         SectionTitle(tr("LIVE", "লাইভ"))

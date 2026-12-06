@@ -46,6 +46,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.annotation.OptIn
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 import com.sobuz.livetv.data.Channel
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -125,6 +132,7 @@ fun ChannelLogo(name: String, logo: String?, size: Dp, modifier: Modifier = Modi
 }
 
 /** Grid card used on Home and Search. */
+@OptIn(UnstableApi::class)
 @Composable
 fun ChannelCard(
     ch: Channel,
@@ -134,9 +142,37 @@ fun ChannelCard(
     locked: Boolean = false,
     numberText: String? = null,
     nowTitle: String? = null,
+    onFocusChange: ((Boolean) -> Unit)? = null,
+    previewPlayer: Player? = null,
     onClick: () -> Unit,
 ) {
     FocusBox(onClick = onClick, modifier = modifier.fillMaxWidth().aspectRatio(16f / 10f)) { focused ->
+        if (onFocusChange != null) LaunchedEffect(focused) { onFocusChange(focused) }
+        if (previewPlayer != null) {
+            // Live preview inside the card
+            AndroidView(
+                factory = { ctx ->
+                    PlayerView(ctx).apply {
+                        useController = false
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        setShutterBackgroundColor(android.graphics.Color.BLACK)
+                        isFocusable = false
+                        player = previewPlayer
+                    }
+                },
+                onRelease = { it.player = null },
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color(0xE6000000))))
+            Column(Modifier.align(Alignment.BottomStart).padding(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(LiveRed))
+                    Text(" LIVE", color = LiveRed, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+                Text(ch.name, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, color = Color.White)
+            }
+            return@FocusBox
+        }
         Column(
             Modifier.fillMaxSize().padding(10.dp).alpha(if (offline) 0.45f else 1f),
             horizontalAlignment = Alignment.CenterHorizontally,

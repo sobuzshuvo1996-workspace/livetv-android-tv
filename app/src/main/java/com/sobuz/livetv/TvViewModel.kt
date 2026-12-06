@@ -70,6 +70,18 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     var epgExtra by mutableStateOf(prefs.epgExtra); private set
     var playlistUrls by mutableStateOf(prefs.playlistUrls); private set
     var extraPlaylists by mutableStateOf(prefs.extraPlaylists); private set
+    var evenVolume by mutableStateOf(prefs.evenVolume); private set
+    var nightMode by mutableStateOf(prefs.nightMode); private set
+    var stillWatchingHours by mutableIntStateOf(prefs.stillWatchingHours); private set
+    var previewEnabled by mutableStateOf(prefs.previewEnabled); private set
+
+    // ---- programme reminders ----
+    data class Reminder(val url: String, val start: Long, val title: String, val channelName: String) {
+        fun encode() = listOf(url, start.toString(), title.replace('|', ' '), channelName.replace('|', ' ')).joinToString("|")
+    }
+    var reminders by mutableStateOf(prefs.reminders.mapNotNull { decodeReminder(it) }.filter { it.start > System.currentTimeMillis() - 3600_000L }); private set
+    /** Reminder that is due now and shown on screen. */
+    var activeReminder by mutableStateOf<Reminder?>(null)
     var liteSetting by mutableStateOf(prefs.lite); private set
     var introEnabled by mutableStateOf(prefs.introEnabled); private set
     var introSound by mutableStateOf(prefs.introSound); private set
@@ -379,6 +391,54 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    private fun decodeReminder(s: String): Reminder? {
+        val p = s.split('|')
+        if (p.size < 4) return null
+        return Reminder(p[0], p[1].toLongOrNull() ?: return null, p[2], p[3])
+    }
+
+    fun hasReminder(ch: Channel, prog: Programme) = reminders.any { it.url == ch.url && it.start == prog.start }
+
+    fun toggleReminder(ch: Channel, prog: Programme) {
+        reminders = if (hasReminder(ch, prog)) reminders.filterNot { it.url == ch.url && it.start == prog.start }
+        else reminders + Reminder(ch.url, prog.start, prog.title, ch.name)
+        prefs.reminders = reminders.map { it.encode() }
+    }
+
+    /** Called every ~20 s: shows a reminder 2 minutes before its programme starts. */
+    fun checkReminders() {
+        if (activeReminder != null) return
+        val now = System.currentTimeMillis()
+        val due = reminders.firstOrNull { it.start - now in -10 * 60_000L..2 * 60_000L } ?: return
+        reminders = reminders - due
+        prefs.reminders = reminders.map { it.encode() }
+        activeReminder = due
+    }
+
+    fun watchReminder(r: Reminder) {
+        activeReminder = null
+        val ch = byUrl[r.url] ?: return
+        open(Category.ALL, ch)
+    }
+
+    // ---- phone setup / backup ----
+    fun savedLinks(): Map<String, String> = mapOf("main" to prefs.playlistUrls, "extra" to prefs.extraPlaylists, "epg" to prefs.epgExtra)
+
+    fun saveFromPhone(main: String, extra: String, epg: String) {
+        prefs.playlistUrls = main
+        prefs.extraPlaylists = extra
+        prefs.epgExtra = epg
+        playlistUrls = prefs.playlistUrls
+        extraPlaylists = prefs.extraPlaylists
+        epgExtra = prefs.epgExtra
+        reload()
+    }
+
+    fun updateEvenVolume(v: Boolean) { evenVolume = v; prefs.evenVolume = v }
+    fun updateNightMode(v: Boolean) { nightMode = v; prefs.nightMode = v }
+    fun updateStillWatching(h: Int) { stillWatchingHours = h; prefs.stillWatchingHours = h }
+    fun updatePreview(v: Boolean) { previewEnabled = v; prefs.previewEnabled = v }
 
     companion object {
         private const val HEALTH_TTL_MS = 6 * 60 * 60 * 1000L

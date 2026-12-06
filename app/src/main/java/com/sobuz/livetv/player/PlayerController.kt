@@ -116,6 +116,7 @@ class PlayerController(context: Context) {
     /** Called when one link failed (so it can be tried last next time). */
     var onStreamFailed: ((String) -> Unit)? = null
 
+    private val audioFx = AudioFx()
     private var current: Channel? = null
     private var streams: List<StreamSource> = emptyList()
     private var streamIndex = 0
@@ -150,6 +151,8 @@ class PlayerController(context: Context) {
             handleFailure(error.errorCodeName.removePrefix("ERROR_CODE_").replace('_', ' ').lowercase())
         }
 
+        override fun onAudioSessionIdChanged(audioSessionId: Int) { audioFx.attach(audioSessionId) }
+
         override fun onTracksChanged(tracks: Tracks) { _tracksVersion.value++ }
         override fun onVideoSizeChanged(videoSize: VideoSize) { _tracksVersion.value++ }
     }
@@ -169,6 +172,7 @@ class PlayerController(context: Context) {
 
     init {
         player.addListener(listener)
+        audioFx.attach(player.audioSessionId)
         runCatching {
             val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             cm.registerNetworkCallback(
@@ -178,8 +182,24 @@ class PlayerController(context: Context) {
         }
     }
 
+    fun setAudioFx(even: Boolean, night: Boolean) = audioFx.update(even, night)
+
+    /** Muted live preview (home screen). Opening the same channel afterwards continues instantly. */
+    fun preview(channel: Channel, ordered: List<StreamSource>) {
+        play(channel, ordered)
+        player.volume = 0f
+    }
+
     /** Plays a channel. [ordered] = its links, best first (links known to be dead last). */
     fun play(channel: Channel, ordered: List<StreamSource> = channel.streams) {
+        player.volume = 1f
+        // Already playing this channel (e.g. from the preview)? Just keep going.
+        if (current?.url == channel.url && player.playerError == null &&
+            player.playbackState != Player.STATE_IDLE && _status.value?.kind != StatusKind.DEAD
+        ) {
+            player.playWhenReady = true
+            return
+        }
         handler.removeCallbacks(retryRunnable)
         handler.removeCallbacks(startWatchdog)
         retryCount = 0
@@ -192,7 +212,7 @@ class PlayerController(context: Context) {
         prepare()
     }
 
-    fun retryNow() { current?.let { play(it, streams) } }
+    fun retryNow() { val c = current ?: return; current = null; play(c, streams) }
 
     fun stop() {
         handler.removeCallbacks(retryRunnable)
@@ -206,6 +226,7 @@ class PlayerController(context: Context) {
 
     fun release() {
         stop()
+        audioFx.release()
         runCatching {
             (appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
                 .unregisterNetworkCallback(networkCallback)
