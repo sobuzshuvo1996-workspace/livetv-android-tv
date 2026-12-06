@@ -53,6 +53,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -322,6 +323,16 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
         )
 
         if (vm.inPip) return@Box  // picture-in-picture: video only
+
+        // App logo watermark (bottom-right), hidden while the channel banner or a panel is on screen
+        val bannerShown = (showBanner || digits.isNotEmpty() || paused) && overlay == Overlay.NONE && !locked
+        AnimatedVisibility(
+            visible = vm.watermark && !bannerShown && overlay == Overlay.NONE && !locked,
+            enter = fadeIn(), exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = 22.dp),
+        ) {
+            AmarLogo(Modifier.width(if (LocalConfiguration.current.screenWidthDp < 760) 64.dp else 92.dp).alpha(0.42f))
+        }
 
         val st = status
         when {

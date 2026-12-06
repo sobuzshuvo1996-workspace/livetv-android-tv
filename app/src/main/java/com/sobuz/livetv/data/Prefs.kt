@@ -124,6 +124,10 @@ class Prefs(context: Context) {
         get() = sp.getInt("still_watching", 3)
         set(v) = sp.edit().putInt("still_watching", v).apply()
 
+    var watermark: Boolean
+        get() = sp.getBoolean("watermark", true)
+        set(v) = sp.edit().putBoolean("watermark", v).apply()
+
     var previewEnabled: Boolean
         get() = sp.getBoolean("preview", true)
         set(v) = sp.edit().putBoolean("preview", v).apply()

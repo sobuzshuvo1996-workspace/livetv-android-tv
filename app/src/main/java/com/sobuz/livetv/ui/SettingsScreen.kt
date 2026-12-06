@@ -179,6 +179,7 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
                 OptionChip(tr("Auto-skip offline channels", "বন্ধ চ্যানেল নিজে থেকে পার"), selected = vm.autoSkip) { vm.updateAutoSkip(!vm.autoSkip) }
                 OptionChip(tr("Open last channel on start", "শুরুতে শেষ চ্যানেল চালু"), selected = vm.resumeLast) { vm.updateResumeLast(!vm.resumeLast) }
                 OptionChip(tr("Live preview on home", "হোমে লাইভ প্রিভিউ"), selected = vm.previewEnabled) { vm.updatePreview(!vm.previewEnabled) }
+                OptionChip(tr("Logo watermark on video", "ভিডিওতে লোগো ওয়াটারমার্ক"), selected = vm.watermark) { vm.updateWatermark(!vm.watermark) }
             }
             Spacer(Modifier.height(10.dp))
             ChipRow {

@@ -74,6 +74,7 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     var nightMode by mutableStateOf(prefs.nightMode); private set
     var stillWatchingHours by mutableIntStateOf(prefs.stillWatchingHours); private set
     var previewEnabled by mutableStateOf(prefs.previewEnabled); private set
+    var watermark by mutableStateOf(prefs.watermark); private set
 
     // ---- programme reminders ----
     data class Reminder(val url: String, val start: Long, val title: String, val channelName: String) {
@@ -439,6 +440,7 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     fun updateNightMode(v: Boolean) { nightMode = v; prefs.nightMode = v }
     fun updateStillWatching(h: Int) { stillWatchingHours = h; prefs.stillWatchingHours = h }
     fun updatePreview(v: Boolean) { previewEnabled = v; prefs.previewEnabled = v }
+    fun updateWatermark(v: Boolean) { watermark = v; prefs.watermark = v }
 
     companion object {
         private const val HEALTH_TTL_MS = 6 * 60 * 60 * 1000L
