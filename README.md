@@ -1,4 +1,4 @@
-# Live TV – Android TV app
+# Amar Live TV – Android TV app
 
 Lightweight live TV player for Android TV boxes (e.g. Micom), built with Kotlin, Jetpack Compose and AndroidX Media3 (ExoPlayer). Made for a plain D‑pad remote.
 

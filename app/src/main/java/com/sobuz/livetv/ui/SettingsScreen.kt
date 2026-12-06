@@ -37,7 +37,7 @@ import com.sobuz.livetv.TvViewModel
 private data class Preset(val title: String, val urls: String)
 
 private val presets = listOf(
-    Preset("Bangladesh + India", "https://iptv-org.github.io/iptv/countries/bd.m3u\nhttps://iptv-org.github.io/iptv/countries/in.m3u"),
+    Preset("Bangladesh + India (default)", com.sobuz.livetv.data.ChannelRepository.DEFAULT_PLAYLISTS),
     Preset("Bangladesh only", "https://iptv-org.github.io/iptv/countries/bd.m3u"),
     Preset("India only", "https://iptv-org.github.io/iptv/countries/in.m3u"),
     Preset("World Sports", "https://iptv-org.github.io/iptv/categories/sports.m3u"),
@@ -67,7 +67,7 @@ fun SettingsScreen(vm: TvViewModel, onBack: () -> Unit) {
         Spacer(Modifier.height(20.dp))
         Text("M3U / M3U8 playlist link", fontSize = 18.sp, color = TextPrimary, fontWeight = FontWeight.SemiBold)
         Text(
-            "Paste one or more links (separate several links with a space). Leave empty to use the built-in sample list.",
+            "Paste one or more links (separate several links with a space). The Bangladesh + India list is used by default.",
             fontSize = 14.sp, color = TextSecondary,
         )
         Spacer(Modifier.height(10.dp))

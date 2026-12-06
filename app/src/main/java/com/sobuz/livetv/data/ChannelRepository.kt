@@ -21,7 +21,7 @@ class ChannelRepository(private val context: Context) {
 
     /** One or more playlist URLs, separated by new lines, spaces or semicolons. */
     var playlistUrls: String
-        get() = prefs.getString("playlist_url", "") ?: ""
+        get() = prefs.getString("playlist_url", DEFAULT_PLAYLISTS) ?: DEFAULT_PLAYLISTS
         set(value) = prefs.edit().putString("playlist_url", value.trim()).apply()
 
     var lastChannelUrl: String?
@@ -93,6 +93,12 @@ class ChannelRepository(private val context: Context) {
         return PlaylistParser.toChannels(raws, hints)
     }
 
+    companion object {
+        /** Loaded automatically on first start (Bangladesh + India free-to-air lists from iptv-org). */
+        const val DEFAULT_PLAYLISTS =
+            "https://iptv-org.github.io/iptv/countries/bd.m3u https://iptv-org.github.io/iptv/countries/in.m3u"
+    }
+
     private fun download(startUrl: String): String {
         var url = startUrl
         repeat(6) {
@@ -100,7 +106,7 @@ class ChannelRepository(private val context: Context) {
                 connectTimeout = 15_000
                 readTimeout = 20_000
                 instanceFollowRedirects = false
-                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android TV) LiveTV/1.0")
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android TV) AmarLiveTV/1.0")
                 setRequestProperty("Accept", "*/*")
             }
             try {

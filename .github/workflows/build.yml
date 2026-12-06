@@ -41,16 +41,16 @@ jobs:
           done
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk "LiveTV-v1.0.${{ github.run_number }}.apk"
+        run: cp app/build/outputs/apk/release/app-release.apk "AmarLiveTV-v1.0.${{ github.run_number }}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: LiveTV-APK
-          path: LiveTV-*.apk
+          name: AmarLiveTV-APK
+          path: AmarLiveTV-*.apk
 
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Live TV v1.0.${{ github.run_number }}
-          body: "Install on Android TV box: download the APK below, then `adb install -r LiveTV-v1.0.${{ github.run_number }}.apk`"
-          files: LiveTV-*.apk
+          name: Amar Live TV v1.0.${{ github.run_number }}
+          body: "Install on Android TV box: download the APK below, then `adb install -r AmarLiveTV-v1.0.${{ github.run_number }}.apk`"
+          files: AmarLiveTV-*.apk

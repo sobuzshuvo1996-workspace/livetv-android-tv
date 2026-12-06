@@ -72,7 +72,7 @@ fun HomeScreen(vm: TvViewModel, onOpenSettings: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(14.dp).clip(CircleShape).background(LiveRed))
             Spacer(Modifier.width(10.dp))
-            Text("LIVE TV", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+            Text("AMAR LIVE TV", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
             Spacer(Modifier.width(20.dp))
             Text(statusText(vm), fontSize = 14.sp, color = TextSecondary, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
