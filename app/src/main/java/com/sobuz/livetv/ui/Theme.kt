@@ -18,9 +18,30 @@ val CardSelected = Color(0xFF122C20)
 val TextPrimary = Color(0xFFF0F8F3)
 val TextSecondary = Color(0xFF9DB8AA)
 
+val Poppins = androidx.compose.ui.text.font.FontFamily(
+    androidx.compose.ui.text.font.Font(com.sobuz.livetv.R.font.poppins_regular, androidx.compose.ui.text.font.FontWeight.Normal),
+    androidx.compose.ui.text.font.Font(com.sobuz.livetv.R.font.poppins_medium, androidx.compose.ui.text.font.FontWeight.Medium),
+    androidx.compose.ui.text.font.Font(com.sobuz.livetv.R.font.poppins_medium, androidx.compose.ui.text.font.FontWeight.SemiBold),
+    androidx.compose.ui.text.font.Font(com.sobuz.livetv.R.font.poppins_bold, androidx.compose.ui.text.font.FontWeight.Bold),
+    androidx.compose.ui.text.font.Font(com.sobuz.livetv.R.font.poppins_bold, androidx.compose.ui.text.font.FontWeight.ExtraBold),
+)
+
+private fun premiumTypography(): androidx.compose.material3.Typography {
+    val base = androidx.compose.material3.Typography()
+    fun androidx.compose.ui.text.TextStyle.p() = copy(fontFamily = Poppins)
+    return base.copy(
+        displayLarge = base.displayLarge.p(), displayMedium = base.displayMedium.p(), displaySmall = base.displaySmall.p(),
+        headlineLarge = base.headlineLarge.p(), headlineMedium = base.headlineMedium.p(), headlineSmall = base.headlineSmall.p(),
+        titleLarge = base.titleLarge.p(), titleMedium = base.titleMedium.p(), titleSmall = base.titleSmall.p(),
+        bodyLarge = base.bodyLarge.p(), bodyMedium = base.bodyMedium.p(), bodySmall = base.bodySmall.p(),
+        labelLarge = base.labelLarge.p(), labelMedium = base.labelMedium.p(), labelSmall = base.labelSmall.p(),
+    )
+}
+
 @Composable
 fun LiveTvTheme(content: @Composable () -> Unit) {
     MaterialTheme(
+        typography = premiumTypography(),
         colorScheme = darkColorScheme(
             primary = Accent,
             background = Bg,

@@ -9,6 +9,7 @@ import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
@@ -127,6 +128,21 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
         controller.warmUp(listOfNotNull(vm.neighbour(+1), vm.neighbour(-1)))
         delay(2000)
         showBanner = false
+    }
+
+    var zap by remember { mutableStateOf(false) }
+    val firstZap = remember { booleanArrayOf(true) }
+    LaunchedEffect(vm.playIndex, vm.playList) {
+        val p = controller.player
+        if (firstZap[0]) {
+            firstZap[0] = false
+            if (p.playbackState == androidx.media3.common.Player.STATE_READY) return@LaunchedEffect // continuing from the preview
+        }
+        zap = true
+        var waited = 0
+        delay(300)
+        while (waited < 2500 && p.playbackState != androidx.media3.common.Player.STATE_READY) { delay(100); waited += 100 }
+        zap = false
     }
 
     // A channel started → reset the auto-skip counter
@@ -321,6 +337,11 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
             onRelease = { it.player = null },
             modifier = Modifier.fillMaxSize(),
         )
+
+        // Smooth "zap": dip to black while the next channel starts, so the old frame never freezes on screen
+        AnimatedVisibility(visible = zap, enter = fadeIn(tween(90)), exit = fadeOut(tween(450))) {
+            Box(Modifier.fillMaxSize().background(Color.Black))
+        }
 
         if (vm.inPip) return@Box  // picture-in-picture: video only
 
