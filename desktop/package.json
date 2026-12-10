@@ -1,0 +1,41 @@
+{
+  "name": "amar-live-tv",
+  "productName": "Amar Live TV",
+  "version": "1.0.0",
+  "description": "Amar Live TV for Windows - designed & developed by Sobuz Islam Shuvo",
+  "author": "Sobuz Islam Shuvo",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "dependencies": {
+    "dashjs": "5.3.0",
+    "electron-updater": "6.8.11",
+    "hls.js": "1.7.4",
+    "mpegts.js": "1.8.2"
+  },
+  "devDependencies": {
+    "electron": "38.8.6",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "com.sobuz.amarlivetv",
+    "productName": "Amar Live TV",
+    "copyright": "Designed & developed by Sobuz Islam Shuvo",
+    "files": ["main.js", "preload.js", "src/**", "assets/**", "package.json"],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.png",
+      "artifactName": "AmarLiveTV-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Amar Live TV"
+    },
+    "publish": [{ "provider": "github", "owner": "sobuzshuvo1996-workspace", "repo": "livetv-android-tv" }]
+  }
+}

@@ -70,9 +70,44 @@ jobs:
           tag_name: v1.0.${{ github.run_number }}
           name: Amar Live TV v1.0.${{ github.run_number }}
           body: |
-            **Amar Live TV** — download: https://github.com/sobuzshuvo1996-workspace/livetv-android-tv/releases/latest/download/AmarLiveTV.apk
-            Android TV box: open the link in the Downloader app. Phone: open the link and install.
+            **Amar Live TV** — Android: https://github.com/sobuzshuvo1996-workspace/livetv-android-tv/releases/latest/download/AmarLiveTV.apk
+            Windows: https://github.com/sobuzshuvo1996-workspace/livetv-android-tv/releases/latest/download/AmarLiveTV-Setup.exe
+            Android TV box: open the link in the Downloader app. Phone: open the link and install. Windows: run the installer.
             Designed & developed by Sobuz Islam Shuvo
           files: |
             AmarLiveTV-*.apk
             AmarLiveTV.apk
+
+  windows:
+    # Runs after the APK job so the GitHub release already exists; attaches the Windows installer to it.
+    needs: build
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Windows installer
+        run: npx electron-builder --win nsis --publish never --config.extraMetadata.version=1.0.${{ github.run_number }}
+
+      - name: Stable file name
+        shell: bash
+        run: cp "dist/AmarLiveTV-Setup-1.0.${{ github.run_number }}.exe" dist/AmarLiveTV-Setup.exe
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          files: |
+            desktop/dist/AmarLiveTV-Setup-1.0.${{ github.run_number }}.exe
+            desktop/dist/AmarLiveTV-Setup.exe
+            desktop/dist/latest.yml
