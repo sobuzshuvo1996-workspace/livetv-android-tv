@@ -354,23 +354,19 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Opens the new APK link in the browser. The user installs it from there (no in-app sideloading). */
     fun installUpdate() {
         val r = update ?: return
-        if (updateProgress != null) return
-        viewModelScope.launch {
-            updateProgress = 0
-            val f = updater.download(r.apkUrl) { updateProgress = it }
-            updateProgress = null
-            if (f == null) {
-                updateMessage = I18n.tr("Download failed – try again", "ডাউনলোড হয়নি – আবার চেষ্টা করুন")
-                return@launch
-            }
-            if (!updater.install(f)) {
-                updateMessage = I18n.tr(
-                    "Allow \"Install unknown apps\" for Amar Live TV, then press Update again",
-                    "Amar Live TV-কে \"Install unknown apps\" অনুমতি দিন, তারপর আবার Update চাপুন",
-                )
-            }
+        val app = getApplication<Application>()
+        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(r.apkUrl))
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            app.startActivity(intent)
+            updateMessage = I18n.tr("Download opened in browser. Install the APK from there.",
+                "ব্রাউজারে ডাউনলোড খুলেছে। সেখান থেকে APK ইনস্টল করুন।")
+        } catch (_: android.content.ActivityNotFoundException) {
+            updateMessage = I18n.tr("No browser on this box. Open this link in Downloader: ${r.apkUrl}",
+                "এই বক্সে ব্রাউজার নেই। Downloader-এ এই লিংকটি খুলুন: ${r.apkUrl}")
         }
     }
 

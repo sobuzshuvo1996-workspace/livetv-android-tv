@@ -193,14 +193,6 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
                 OptionChip(tr("Start app when the box turns on", "বক্স চালু হলে অ্যাপ চালু"), selected = vm.autoStart) {
                     val v = !vm.autoStart
                     vm.updateAutoStart(v)
-                    if (v && Build.VERSION.SDK_INT >= 29 && !Settings.canDrawOverlays(context)) {
-                        Toast.makeText(context, tr("Allow \"Display over other apps\" so the app can open at start-up",
-                            "চালুর সময় খোলার জন্য \"Display over other apps\" অনুমতি দিন"), Toast.LENGTH_LONG).show()
-                        runCatching {
-                            context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        }
-                    }
                 }
                 OptionChip(
                     tr("Lite mode", "লাইট মোড") + if (vm.liteSetting == null) tr(" (auto)", " (অটো)") else "",
