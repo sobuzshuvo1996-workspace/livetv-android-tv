@@ -26,7 +26,7 @@ import com.sobuz.livetv.ui.I18n
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-enum class Screen { HOME, PLAYER, SETTINGS, SEARCH }
+enum class Screen { HOME, PLAYER, SETTINGS, SEARCH, MANAGE }
 
 class TvViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -246,6 +246,7 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
 
     fun hideChannel(ch: Channel) { hidden = hidden + ch.url; prefs.hidden = hidden }
     fun unhideAll() { hidden = emptySet(); prefs.hidden = hidden }
+    fun unhideChannel(ch: Channel) { hidden = hidden - ch.url; prefs.hidden = hidden }
 
     fun markDead(url: String) { if (url !in deadUrls) deadUrls = deadUrls + url }
     fun markChannelDead(ch: Channel) { deadUrls = deadUrls + ch.streams.map { it.url } }

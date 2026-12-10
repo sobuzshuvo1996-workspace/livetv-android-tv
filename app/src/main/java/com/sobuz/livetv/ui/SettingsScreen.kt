@@ -184,6 +184,7 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
             Spacer(Modifier.height(10.dp))
             ChipRow {
                 TvButton(vm.checkProgress?.let { "⏳ $it" } ?: tr("⟳ Check channels now", "⟳ এখনই চ্যানেল যাচাই")) { vm.checkChannels() }
+                TvButton(tr("📋 Show / hide channels", "📋 চ্যানেল দেখা / লুকানো")) { vm.screen = Screen.MANAGE }
                 if (vm.hidden.isNotEmpty()) TvButton(tr("Show ${vm.hidden.size} hidden channel(s)", "${vm.hidden.size}টি লুকানো চ্যানেল দেখান")) { vm.unhideAll() }
             }
 

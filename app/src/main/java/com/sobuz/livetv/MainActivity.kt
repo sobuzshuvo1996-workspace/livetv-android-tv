@@ -19,6 +19,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.media3.common.util.UnstableApi
 import com.sobuz.livetv.player.PlayerController
+import com.sobuz.livetv.ui.ChannelManagerScreen
 import com.sobuz.livetv.ui.HomeScreen
 import com.sobuz.livetv.ui.IntroScreen
 import com.sobuz.livetv.ui.LiveTvTheme
@@ -72,6 +73,7 @@ class MainActivity : ComponentActivity() {
                         Screen.PLAYER -> PlayerScreen(vm, controller)
                         Screen.SETTINGS -> SettingsScreen(vm, onApplyQuality = { controller.applyQuality(it) })
                         Screen.SEARCH -> SearchScreen(vm)
+                        Screen.MANAGE -> ChannelManagerScreen(vm)
                     }
                 }
                 vm.activeReminder?.let { r -> if (vm.introDone) ReminderPopup(vm, r) }

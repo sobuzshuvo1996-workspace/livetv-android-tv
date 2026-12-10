@@ -7,6 +7,7 @@ enum class Category(val label: String, val bn: String, val special: Boolean = fa
     INDIAN("Indian", "ভারতীয়"),
     SPORTS("Sports", "খেলা"),
     NEWS("News", "সংবাদ"),
+    MOVIES("Movies", "মুভি"),
     ENTERTAINMENT("Entertainment", "বিনোদন"),
     RECENT("Recent", "সাম্প্রতিক", special = true),
 }
@@ -29,7 +30,7 @@ data class Channel(
     val normName: String = normalizeName(name)
 
     val primaryCategory: Category
-        get() = listOf(Category.SPORTS, Category.NEWS, Category.BANGLADESHI, Category.INDIAN, Category.ENTERTAINMENT)
+        get() = listOf(Category.SPORTS, Category.NEWS, Category.MOVIES, Category.BANGLADESHI, Category.INDIAN, Category.ENTERTAINMENT)
             .firstOrNull { it in categories } ?: Category.ENTERTAINMENT
 }
 

@@ -34,6 +34,10 @@ object Categorizer {
         "abp", "times now", "india today", "dw", "france 24", "euronews", "cnbc", "bloomberg", "weather",
         "sangsad", "btv news",
     )
+    private val movies = words(
+        "movie", "movies", "cinema", "cinemas", "film", "films", "hbo", "star movies", "zee cinema",
+        "zee studio", "sony pix", "movies ok", "mgm",
+    )
     private val entertainmentGroups = words(
         "entertainment", "movie", "movies", "cinema", "film", "music", "kids", "cartoon", "animation",
         "drama", "general", "lifestyle", "comedy", "series", "family", "religious", "documentary",
@@ -62,6 +66,7 @@ object Categorizer {
         }
         if (sports.containsMatchIn(text)) result += Category.SPORTS
         if (news.containsMatchIn(text)) result += Category.NEWS
+        if (movies.containsMatchIn(text)) result += Category.MOVIES
         if (entertainmentGroups.containsMatchIn(g) ||
             (Category.SPORTS !in result && Category.NEWS !in result)
         ) result += Category.ENTERTAINMENT
