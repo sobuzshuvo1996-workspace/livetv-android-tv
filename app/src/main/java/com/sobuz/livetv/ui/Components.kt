@@ -45,7 +45,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.content.Context
+import coil.ImageLoader
 import coil.compose.AsyncImage
+import coil.decode.SvgDecoder
+import coil.request.CachePolicy
+import androidx.compose.ui.platform.LocalContext
 import androidx.annotation.OptIn
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.viewinterop.AndroidView
@@ -101,11 +106,22 @@ fun FocusBox(
     ) { content(focused) }
 }
 
+private var logoLoader: ImageLoader? = null
+
+/** One shared loader for channel logos; adds SVG support (many logos are .svg). */
+private fun logoLoader(context: Context): ImageLoader =
+    logoLoader ?: ImageLoader.Builder(context.applicationContext)
+        .components { add(SvgDecoder.Factory()) }
+        .diskCachePolicy(CachePolicy.ENABLED)
+        .memoryCachePolicy(CachePolicy.ENABLED)
+        .build()
+        .also { logoLoader = it }
+
 /** Channel logo with a coloured initial shown until (or instead of) the logo image. */
 @Composable
 fun ChannelLogo(name: String, logo: String?, size: Dp, modifier: Modifier = Modifier) {
     var loaded by remember(logo) { mutableStateOf(false) }
-    val showImage = !logo.isNullOrBlank() && !UiPrefs.lite
+    val showImage = !logo.isNullOrBlank()
     Box(modifier, contentAlignment = Alignment.Center) {
         if (!loaded || !showImage) {
             val initial = name.trim().firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "TV"
@@ -121,6 +137,7 @@ fun ChannelLogo(name: String, logo: String?, size: Dp, modifier: Modifier = Modi
         if (showImage) {
             AsyncImage(
                 model = logo,
+                imageLoader = logoLoader(LocalContext.current),
                 contentDescription = name,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize(),
