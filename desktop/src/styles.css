@@ -23,7 +23,6 @@ video#video.fill { object-fit: fill; } video#video.zoom { object-fit: cover; }
 .intro-center { position: relative; width: 58vw; max-width: 900px; text-align: center; animation: grow 2.2s cubic-bezier(.2,.8,.2,1) forwards; }
 .intro-center .logo-svg { width: 100%; overflow: visible; }
 .tagline { margin-top: 18px; color: #9fd9bc; font-size: 20px; letter-spacing: 2px; opacity: 0; animation: fadeIn .5s 1.75s forwards; }
-#intro .credit { opacity: 0; animation: rise .55s 1.95s forwards; }
 #intro .l-amar { opacity: 0; animation: amarIn .65s .2s cubic-bezier(.2,.8,.2,1) forwards; }
 #intro .l-tv { transform-box: fill-box; transform-origin: center; transform: scale(0); opacity: 0; animation: popIn .3s .78s forwards; }
 #intro .l-swoosh { clip-path: inset(0 100% 0 0); animation: draw .55s .9s cubic-bezier(.2,.8,.2,1) forwards; }
@@ -70,7 +69,7 @@ video#video.fill { object-fit: fill; } video#video.zoom { object-fit: cover; }
 .h-btn { display: inline-block; margin-top: 12px; background: #fff; color: #000; font-weight: 700; font-size: 13px; padding: 6px 14px; border-radius: 8px; }
 .h-fav { color: var(--gold); font-weight: 600; font-size: 13px; margin-left: 12px; }
 #rows { position: absolute; left: 0; right: 0; top: 46vh; bottom: 0; overflow-y: auto; overflow-x: hidden; padding-bottom: 40px; scroll-behavior: smooth; z-index: 2; }
-#rows::-webkit-scrollbar, .hlist::-webkit-scrollbar, .panel::-webkit-scrollbar, #settings::-webkit-scrollbar { width: 8px; height: 0; }
+#rows::-webkit-scrollbar, .hlist::-webkit-scrollbar, .panel::-webkit-scrollbar, #settings::-webkit-scrollbar, #manage::-webkit-scrollbar { width: 8px; height: 0; }
 #rows::-webkit-scrollbar-thumb, .panel::-webkit-scrollbar-thumb, #settings::-webkit-scrollbar-thumb { background: #1d3b2c; border-radius: 4px; }
 .row-title { margin: 6px 0 0 48px; font-size: 18px; font-weight: 600; }
 .row-title span { color: var(--t2); font-size: 13px; font-weight: 400; margin-left: 10px; }
@@ -149,7 +148,9 @@ video#video.fill { object-fit: fill; } video#video.zoom { object-fit: cover; }
 #controls input[type=range] { width: 120px; accent-color: var(--accent); }
 
 /* ---------- settings ---------- */
-#settings { overflow-y: auto; padding: 28px 56px 60px; background: var(--bg); }
+#settings, #manage { overflow-y: auto; padding: 28px 56px 60px; background: var(--bg); }
+#manage .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 6px; }
+#manage .mg-list { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 18px; max-width: 900px; }
 .s-head { display: flex; align-items: center; }
 .s-head h1 { flex: 1; margin: 0; font-size: 30px; }
 .s-sec { margin-top: 26px; font-size: 19px; font-weight: 600; }

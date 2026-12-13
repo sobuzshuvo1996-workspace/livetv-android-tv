@@ -14,7 +14,7 @@ const S = {
   list: [], cur: null, curIdx: 0, lastDir: 1, skipCount: 0, playCat: 'ALL', heroCh: null,
   focus: { r: 1, c: 0 }, query: '', setIdx: 0,
   zapDigits: '', zapTimer: null, bannerTimer: null, ctrlTimer: null, toastTimer: null,
-  drawerOpen: false, drawerCat: 'ALL', drawerList: [], drawerFocus: 0,
+  drawerOpen: false, drawerCat: 'ALL', drawerList: [], drawerFocus: 0, mgCat: 'ALL', mgIdx: 0,
   sleepMin: 0, sleepAt: 0, lastActivity: Date.now(), manualCheck: false, updateReady: false,
 };
 
@@ -76,8 +76,60 @@ function showScreen(name) {
   if (prev === 'player' && name !== 'player') Main.stop();
   if (prev === 'home' && name !== 'home') { clearTimeout(previewT); Preview.stop(); }
   S.screen = name;
-  ['home', 'player', 'settings'].forEach(id => $('#' + id).classList.toggle('hidden', id !== name));
+  ['home', 'player', 'settings', 'manage'].forEach(id => $('#' + id).classList.toggle('hidden', id !== name));
   if (name === 'settings') renderSettings();
+  if (name === 'manage') renderManage();
+}
+
+// ---------- show / hide channels ----------
+function manageList() {
+  const all = S.channels.filter(c => S.mgCat === 'ALL' || c.cats.has(S.mgCat));
+  return all;
+}
+
+function renderManage() {
+  const hidden = new Set(Prefs.get('hidden'));
+  const chips = CATS.filter(c => !c.special).map(c =>
+    `<button class="pill${c.id === S.mgCat ? ' sel' : ''}" data-mgcat="${c.id}">${esc(tr(c.en, c.bn))}</button>`).join('');
+  const list = manageList();
+  S.mgIdx = clamp(S.mgIdx, 0, Math.max(0, list.length - 1));
+  const rows = list.map((c, i) => {
+    const off = hidden.has(c.id);
+    return `<div class="item${i === S.mgIdx ? ' f' : ''}" data-mgid="${esc(c.id)}" data-idx="${i}">
+      <span class="b-name">${esc(c.name)}</span>
+      <span class="stext">${off ? '🚫 ' + esc(tr('Hidden', 'লুকানো')) : '👁 ' + esc(tr('Shown', 'দেখানো'))}</span></div>`;
+  }).join('');
+  $('#manage').innerHTML = `
+    <div class="s-head">${esc(tr('Show / hide channels', 'চ্যানেল দেখা / লুকানো'))}</div>
+    <div class="chips">${chips}</div>
+    <div class="s-hint">${esc(tr('Enter or click a channel to hide or show it. Esc goes back.', 'চ্যানেলে Enter বা ক্লিক করে লুকান/দেখান। Esc দিয়ে ফিরে যান।'))}</div>
+    <div class="mg-list">${rows || `<div class="row-title">${esc(tr('No channels in this group', 'এই গ্রুপে কোনো চ্যানেল নেই'))}</div>`}</div>
+    <div class="btns"><button class="btn" data-mgback="1">← ${esc(tr('Back', 'ফিরে যান'))}</button></div>`;
+  const el = $('#manage .mg-list .item.f');
+  if (el) el.scrollIntoView({ block: 'nearest' });
+}
+
+function manageToggle(id) {
+  const hidden = new Set(Prefs.get('hidden'));
+  if (hidden.has(id)) hidden.delete(id); else hidden.add(id);
+  Prefs.set('hidden', [...hidden]);
+  renderManage();
+}
+
+function manageKey(e) {
+  const k = e.key;
+  const list = manageList();
+  const ids = CATS.filter(c => !c.special).map(c => c.id);
+  if (k === 'ArrowDown') S.mgIdx = Math.min(S.mgIdx + 1, Math.max(0, list.length - 1));
+  else if (k === 'ArrowUp') S.mgIdx = Math.max(S.mgIdx - 1, 0);
+  else if (k === 'ArrowRight' || k === 'ArrowLeft') {
+    const i = (ids.indexOf(S.mgCat) + (k === 'ArrowRight' ? 1 : -1) + ids.length) % ids.length;
+    S.mgCat = ids[i]; S.mgIdx = 0;
+  } else if (k === 'Enter') { const ch = list[S.mgIdx]; if (ch) manageToggle(ch.id); return e.preventDefault(); }
+  else if (k === 'Escape' || k === 'Backspace') { showScreen('settings'); return e.preventDefault(); }
+  else return;
+  e.preventDefault();
+  renderManage();
 }
 
 function runIntro() {
@@ -574,6 +626,7 @@ function renderSettings() {
     ${row('sleep', tr('Sleep timer', 'স্লিপ টাইমার'), S.sleepMin ? S.sleepMin + ' min' : tr('Off', 'বন্ধ'))}
     ${row('watermark', tr('Logo watermark', 'লোগো ওয়াটারমার্ক'), on(P.get('watermark')))}
     <div class="s-sec">${esc(tr('Channels', 'চ্যানেল'))}</div>
+    ${row('manage', tr('Show / hide channels', 'চ্যানেল দেখা / লুকানো'), (P.get('hidden') || []).length + ' ' + tr('hidden', 'লুকানো'))}
     ${row('hideOffline', tr('Hide offline channels', 'অফলাইন চ্যানেল লুকান'), on(P.get('hideOffline')))}
     ${row('autoSkip', tr('Skip dead channels automatically', 'অচল চ্যানেল নিজে এড়িয়ে যান'), on(P.get('autoSkip')))}
     ${row('resumeLast', tr('Resume last channel on start', 'শুরুতে শেষ চ্যানেল'), on(P.get('resumeLast')))}
@@ -627,6 +680,7 @@ function settingsAct(act) {
       N.checkUpdate();
       toast(tr('Checking for updates…', 'আপডেট দেখা হচ্ছে…'));
       break;
+    case 'manage': showScreen('manage'); return;
     case 'back': showScreen('home'); focusHome(S.focus.r, S.focus.c); return;
     case 'quit': N.quit(); return;
     default: return;
@@ -674,6 +728,7 @@ function onKey(e) {
   if (S.screen === 'home') homeKey(e);
   else if (S.screen === 'player') playerKey(e);
   else if (S.screen === 'settings') settingsKey(e);
+  else if (S.screen === 'manage') manageKey(e);
 }
 
 function playerKey(e) {
@@ -769,6 +824,13 @@ function bindInput() {
   $('#settings').addEventListener('click', e => {
     const el = e.target.closest('[data-act]');
     if (el) settingsAct(el.dataset.act);
+  });
+  $('#manage').addEventListener('click', e => {
+    const cat = e.target.closest('[data-mgcat]');
+    if (cat) { S.mgCat = cat.dataset.mgcat; S.mgIdx = 0; renderManage(); return; }
+    if (e.target.closest('[data-mgback]')) { showScreen('settings'); return; }
+    const row = e.target.closest('[data-mgid]');
+    if (row) { S.mgIdx = Number(row.dataset.idx) || 0; manageToggle(row.dataset.mgid); }
   });
   $('#settings').addEventListener('change', e => {
     const map = { inPlaylists: 'playlists', inExtra: 'extra', inEpg: 'epgExtra' };

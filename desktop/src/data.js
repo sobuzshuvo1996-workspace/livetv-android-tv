@@ -11,6 +11,10 @@ const CATS = [
   { id: 'INDIAN', en: 'Indian', bn: 'ভারতীয়' },
   { id: 'SPORTS', en: 'Sports', bn: 'খেলা' },
   { id: 'NEWS', en: 'News', bn: 'সংবাদ' },
+  { id: 'MOVIES', en: 'Movies', bn: 'মুভি' },
+  { id: 'DRAMA_BD', en: 'Drama · Bangladeshi', bn: 'নাটক · বাংলাদেশি' },
+  { id: 'DRAMA_IN', en: 'Drama · Indian', bn: 'নাটক · ভারতীয়' },
+  { id: 'DRAMA_PK', en: 'Drama · Pakistani', bn: 'নাটক · পাকিস্তানি' },
   { id: 'ENTERTAINMENT', en: 'Entertainment', bn: 'বিনোদন' },
   { id: 'RECENT', en: 'Recent', bn: 'সাম্প্রতিক', special: true },
 ];
@@ -49,6 +53,9 @@ const RX = {
   in: words(['india', 'indian', 'hindi', 'star plus', 'star bharat', 'star gold', 'star sports', 'zee', 'colors', 'sony', 'set', 'sab', 'aaj tak', 'ndtv', 'abp', 'republic', 'dd', 'doordarshan', 'tamil', 'telugu', 'kannada', 'malayalam', 'marathi', 'punjabi', 'gujarati', 'bhojpuri', 'sun tv', 'times now', 'india today', 'news18', 'zee news', 'b4u', 'and tv', 'zing', 'mtv india']),
   sports: words(['sport', 'sports', 'cricket', 'football', 'soccer', 't sports', 'ten', 'ten sports', 'ptv sports', 'willow', 'espn', 'bein', 'eurosport', 'fifa', 'nba', 'wwe', 'f1', 'golf', 'tennis', 'olympic', 'star sports', 'sony ten', 'sony six', 'a sports', 'fox sports', 'sky sports', 'dazn', 'racing']),
   news: words(['news', 'khobor', 'somoy', 'jamuna', 'ekattor', 'independent', 'dbc', 'atn news', 'news24', 'channel 24', 'aaj tak', 'ndtv', 'cnn', 'bbc', 'al jazeera', 'aljazeera', 'sky news', 'republic', 'abp', 'times now', 'india today', 'dw', 'france 24', 'euronews', 'cnbc', 'bloomberg', 'weather', 'sangsad', 'btv news']),
+  movies: words(['movie', 'movies', 'cinema', 'cinemas', 'film', 'films', 'hbo', 'star movies', 'zee cinema', 'zee studio', 'sony pix', 'movies ok', 'mgm']),
+  drama: words(['drama', 'dramas', 'natok', 'natak', 'serial', 'serials', 'tv serial', 'নাটক']),
+  pk: words(['hum tv', 'hum sitaray', 'ary digital', 'ary zindagi', 'ary', 'geo entertainment', 'geo tv', 'har pal geo', 'express entertainment', 'express tv', 'tv one', 'pakistan', 'pakistani', 'urdu', 'ptv home', 'ptv']),
   ent: words(['entertainment', 'movie', 'movies', 'cinema', 'film', 'music', 'kids', 'cartoon', 'animation', 'drama', 'general', 'lifestyle', 'comedy', 'series', 'family', 'religious', 'documentary', 'culture', 'travel', 'cooking', 'classic']),
 };
 function categorize(name, group, country, tvgId, hint) {
@@ -63,10 +70,16 @@ function categorize(name, group, country, tvgId, hint) {
   else if (RX.in.test(text)) r.add('INDIAN');
   if (RX.sports.test(text)) r.add('SPORTS');
   if (RX.news.test(text)) r.add('NEWS');
+  if (RX.movies.test(text)) r.add('MOVIES');
+  if (RX.drama.test(text) || g.includes('drama')) {
+    if (c.has('pk') || RX.pk.test(text)) r.add('DRAMA_PK');
+    else if (c.has('bd') || RX.bd.test(text)) r.add('DRAMA_BD');
+    else if (c.has('in') || RX.wb.test(text) || RX.in.test(text)) r.add('DRAMA_IN');
+  }
   if (RX.ent.test(g) || (!r.has('SPORTS') && !r.has('NEWS'))) r.add('ENTERTAINMENT');
   return r;
 }
-const primaryCat = (ch) => ['SPORTS', 'NEWS', 'BANGLADESHI', 'INDIAN', 'ENTERTAINMENT'].find(x => ch.cats.has(x)) || 'ENTERTAINMENT';
+const primaryCat = (ch) => ['SPORTS', 'NEWS', 'MOVIES', 'DRAMA_BD', 'DRAMA_IN', 'DRAMA_PK', 'BANGLADESHI', 'INDIAN', 'ENTERTAINMENT'].find(x => ch.cats.has(x)) || 'ENTERTAINMENT';
 const catText = (ch) => [...ch.cats].filter(x => x !== 'ALL').map(catTitle).join(' · ');
 
 // ---------- playlist parsing ----------

@@ -182,7 +182,6 @@ fun IntroScreen(withSound: Boolean, onFinish: () -> Unit) {
     val hit = seg(t, 1.45f, 2.3f)
     val shine = if (t in 1.6f..2.35f) seg(t, 1.6f, 2.35f) else -1f
     val tagline = seg(t, 1.75f, 2.25f)
-    val credit = easeOutCubic(seg(t, 1.95f, 2.5f))
     val out = 1f - seg(t, 2.85f, 3.3f)
     val glow = if (t >= 1.45f) (1f - hit) else 0f
 
@@ -239,13 +238,6 @@ fun IntroScreen(withSound: Boolean, onFinish: () -> Unit) {
                 fontSize = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 2.sp,
             )
         }
-        CreditLine(
-            Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 28.dp, bottom = 20.dp)
-                .graphicsLayer { translationY = 18f * (1f - credit) }
-                .alpha(credit)
-        )
     }
 }
 
