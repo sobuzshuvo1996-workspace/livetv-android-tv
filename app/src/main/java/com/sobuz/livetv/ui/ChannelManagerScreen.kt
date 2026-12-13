@@ -39,7 +39,7 @@ fun ChannelManagerScreen(vm: TvViewModel) {
 
     val groups = listOf(
         Category.ALL, Category.BANGLADESHI, Category.INDIAN, Category.SPORTS,
-        Category.NEWS, Category.MOVIES, Category.ENTERTAINMENT,
+        Category.NEWS, Category.MOVIES, Category.DRAMA_BD, Category.DRAMA_IN, Category.DRAMA_PK, Category.ENTERTAINMENT,
     )
     var group by remember { mutableStateOf(Category.ALL) }
     val list = remember(vm.channels, group) {

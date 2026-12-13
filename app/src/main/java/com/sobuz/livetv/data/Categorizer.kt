@@ -38,6 +38,13 @@ object Categorizer {
         "movie", "movies", "cinema", "cinemas", "film", "films", "hbo", "star movies", "zee cinema",
         "zee studio", "sony pix", "movies ok", "mgm",
     )
+    private val drama = words(
+        "drama", "dramas", "natok", "natak", "serial", "serials", "tv serial", "নাটক",
+    )
+    private val pakistaniDrama = words(
+        "hum tv", "hum sitaray", "ary digital", "ary zindagi", "ary", "geo entertainment", "geo tv", "har pal geo",
+        "express entertainment", "express tv", "tv one", "pakistan", "pakistani", "urdu", "ptv home", "ptv",
+    )
     private val entertainmentGroups = words(
         "entertainment", "movie", "movies", "cinema", "film", "music", "kids", "cartoon", "animation",
         "drama", "general", "lifestyle", "comedy", "series", "family", "religious", "documentary",
@@ -67,6 +74,13 @@ object Categorizer {
         if (sports.containsMatchIn(text)) result += Category.SPORTS
         if (news.containsMatchIn(text)) result += Category.NEWS
         if (movies.containsMatchIn(text)) result += Category.MOVIES
+        if (drama.containsMatchIn(text) || g.contains("drama")) {
+            when {
+                "pk" in c || pakistaniDrama.containsMatchIn(text) -> result += Category.DRAMA_PK
+                "bd" in c || bangladeshi.containsMatchIn(text) -> result += Category.DRAMA_BD
+                "in" in c || isWestBengal || indian.containsMatchIn(text) -> result += Category.DRAMA_IN
+            }
+        }
         if (entertainmentGroups.containsMatchIn(g) ||
             (Category.SPORTS !in result && Category.NEWS !in result)
         ) result += Category.ENTERTAINMENT
