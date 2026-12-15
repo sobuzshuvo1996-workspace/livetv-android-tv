@@ -16,6 +16,7 @@ const S = {
   zapDigits: '', zapTimer: null, bannerTimer: null, ctrlTimer: null, toastTimer: null,
   drawerOpen: false, drawerCat: 'ALL', drawerList: [], drawerFocus: 0, mgCat: 'ALL', mgIdx: 0,
   sleepMin: 0, sleepAt: 0, lastActivity: Date.now(), manualCheck: false, updateReady: false,
+  latency: new Map(),
 };
 
 // ---------- players ----------
@@ -31,9 +32,12 @@ const Preview = new Player(previewVideo);
 
 // ---------- small helpers ----------
 const setStatus = (t) => { $('#status').textContent = t; };
+// Working links first, then the fastest to answer; dead links last.
 const orderedStreams = (ch) => ({
   ...ch,
-  streams: [...ch.streams.filter(s => !S.dead.has(s.url)), ...ch.streams.filter(s => S.dead.has(s.url))],
+  streams: [...ch.streams].sort((a, b) =>
+    (S.dead.has(a.url) ? 1 : 0) - (S.dead.has(b.url) ? 1 : 0) ||
+    (S.latency.get(a.url) ?? Infinity) - (S.latency.get(b.url) ?? Infinity)),
 });
 const isOff = (c) => c.streams.every(s => S.dead.has(s.url));
 const favList = () => Prefs.get('favorites').map(id => S.byId.get(id)).filter(Boolean);
@@ -185,7 +189,11 @@ async function checkHealth() {
   const all = [...seen.values()];
   N.setStreamHeaders(all);
   setStatus(tr('Checking links…', 'লিংক যাচাই হচ্ছে…'));
-  try { S.dead = new Set((await N.checkStreams(all)) || []); } catch {}
+  try {
+    const res = (await N.checkStreams(all)) || {};
+    S.dead = new Set(res.dead || []);
+    S.latency = new Map(Object.entries(res.latency || {}));
+  } catch {}
   setStatus(`${S.channels.length} ${tr('channels', 'টি চ্যানেল')} · ${S.dead.size} ${tr('links offline', 'লিংক বন্ধ')}`);
   renderHome();
 }

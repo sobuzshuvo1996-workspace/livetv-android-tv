@@ -146,15 +146,22 @@ function fallbackLogo(tvgId, name) {
 }
 
 /** Merge all playlists: same name -> one channel with backup links. */
+// "Somoy TV HD", "Somoy" and "Somoy (720p)" all give "somoy": one channel.
+const QUALITY_WORDS = /\b(hd|fhd|uhd|sd|4k|hevc|h264|h265|backup|alt|tv)\b/g;
+const channelNameKey = (s) => (s || '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, ' ').replace(QUALITY_WORDS, ' ').replace(/[^a-z0-9ঀ-৿]/g, '');
+
 function buildChannels(sources) {
-  const groups = new Map(), seen = new Set(), epg = new Set();
+  const groups = new Map(), seen = new Set(), epg = new Set(), idToKey = new Map();
   for (const { url, text } of sources) {
     const hm = /countries\/([a-z]{2})\.m3u/i.exec(url || ''); const hint = hm ? hm[1].toLowerCase() : null;
     const p = parsePlaylist(text);
     p.epg.forEach(e => epg.add(e));
     for (const r of p.raws) {
       if (seen.has(r.url)) continue; seen.add(r.url);
-      const key = normName(r.name) || r.url;
+      // Same tvg-id = same channel even when the name differs.
+      const id = (r.tvgId || '').toLowerCase().split('@')[0].trim();
+      const key = (id && idToKey.get(id)) || channelNameKey(r.name) || r.url;
+      if (id && !idToKey.has(id)) idToKey.set(id, key);
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push({ r, hint });
     }

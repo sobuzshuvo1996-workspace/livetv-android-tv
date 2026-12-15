@@ -100,20 +100,23 @@ async function probe(s) {
 
 async function checkStreams(streams) {
   const dead = [];
+  const latency = {};
   let i = 0, done = 0;
   const total = streams.length;
   async function worker() {
     while (i < streams.length) {
       const s = streams[i++];
+      const t0 = Date.now();
       let ok = await probe(s);
       if (ok === null) ok = await probe(s);
-      if (!ok) dead.push(s.url);
+      if (ok) latency[s.url] = Date.now() - t0;
+      else dead.push(s.url);
       done++;
       if (done % 10 === 0 || done === total) win && win.webContents.send('check-progress', { done, total });
     }
   }
   await Promise.all(Array.from({ length: 24 }, worker));
-  return dead;
+  return { dead, latency };
 }
 
 // ---- XMLTV guide ----
