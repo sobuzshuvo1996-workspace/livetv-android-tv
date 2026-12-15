@@ -43,3 +43,9 @@ private val nonAlnum = Regex("""[^a-z0-9ঀ-৿]""")
 
 /** "Somoy TV (720p) [Geo-blocked]" -> "somoytv" — used to merge duplicates and match the TV guide. */
 fun normalizeName(s: String): String = s.lowercase().replace(bracketRegex, "").replace(nonAlnum, "")
+
+private val qualityWords = Regex("""\b(hd|fhd|uhd|sd|4k|hevc|h264|h265|backup|alt|tv)\b""")
+
+/** "Somoy TV HD", "Somoy" and "Somoy (720p)" all give "somoy", so they count as one channel. */
+fun channelNameKey(s: String): String =
+    s.lowercase().replace(bracketRegex, " ").replace(qualityWords, " ").replace(nonAlnum, "")

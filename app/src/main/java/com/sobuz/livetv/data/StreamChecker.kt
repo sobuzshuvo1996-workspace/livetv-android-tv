@@ -21,40 +21,53 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 class StreamChecker(private val context: Context) {
 
-    data class Health(val checkedAt: Long, val offline: Set<String>)
+    data class Health(val checkedAt: Long, val offline: Set<String>, val latency: Map<String, Long> = emptyMap())
+
+    /** Dead links, and how long each working link took to answer (ms). */
+    data class Result(val dead: Set<String>, val latency: Map<String, Long>)
 
     private val file get() = File(context.filesDir, "health.json")
 
     fun loadCached(): Health? = runCatching {
         val o = JSONObject(file.readText())
         val a = o.getJSONArray("off")
-        Health(o.getLong("t"), (0 until a.length()).map { a.getString(it) }.toSet())
+        val lat = HashMap<String, Long>()
+        o.optJSONObject("lat")?.let { m -> m.keys().forEach { k -> lat[k] = m.getLong(k) } }
+        Health(o.getLong("t"), (0 until a.length()).map { a.getString(it) }.toSet(), lat)
     }.getOrNull()
 
-    fun save(offline: Set<String>) {
+    fun save(result: Result) {
         runCatching {
-            file.writeText(JSONObject().put("t", System.currentTimeMillis()).put("off", JSONArray(offline.toList())).toString())
+            val lat = JSONObject()
+            result.latency.forEach { (k, v) -> lat.put(k, v) }
+            file.writeText(JSONObject().put("t", System.currentTimeMillis())
+                .put("off", JSONArray(result.dead.toList())).put("lat", lat).toString())
         }
     }
 
-    /** Returns the set of dead stream URLs. */
-    suspend fun check(channels: List<Channel>, onProgress: (done: Int, total: Int) -> Unit): Set<String> =
+    suspend fun check(channels: List<Channel>, onProgress: (done: Int, total: Int) -> Unit): Result =
         withContext(Dispatchers.IO) {
             val unique = channels.flatMap { it.streams }.distinctBy { it.url }
             val total = unique.size
             val done = AtomicInteger(0)
             val offline = Collections.synchronizedSet(HashSet<String>())
+            val latency = java.util.concurrent.ConcurrentHashMap<String, Long>()
             val sem = Semaphore(24)
             coroutineScope {
                 unique.map { st ->
                     async {
-                        sem.withPermit { if (!isAlive(st)) offline.add(st.url) }
+                        sem.withPermit {
+                            val t0 = System.nanoTime()
+                            val alive = isAlive(st)
+                            if (alive) latency[st.url] = (System.nanoTime() - t0) / 1_000_000L
+                            if (!alive) offline.add(st.url)
+                        }
                         val n = done.incrementAndGet()
                         if (n % 10 == 0 || n == total) withContext(Dispatchers.Main) { onProgress(n, total) }
                     }
                 }.awaitAll()
             }
-            HashSet(offline)
+            Result(HashSet(offline), HashMap(latency))
         }
 
     private fun isAlive(ch: StreamSource): Boolean {

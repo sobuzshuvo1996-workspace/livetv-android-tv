@@ -75,6 +75,7 @@ class ChannelRepository(private val context: Context, private val prefs: Prefs) 
     /** Parses all playlists and merges channels with the same name into one entry with backup links. */
     private fun build(sources: List<Pair<String, String>>): Pair<List<Channel>, List<String>> {
         val groups = LinkedHashMap<String, MutableList<Pair<PlaylistParser.Raw, String?>>>()
+        val idToKey = HashMap<String, String>()
         val seenUrls = HashSet<String>()
         val epg = LinkedHashSet<String>()
         for ((url, text) in sources) {
@@ -83,7 +84,11 @@ class ChannelRepository(private val context: Context, private val prefs: Prefs) 
             epg += parsed.epgUrls
             for (r in parsed.raws) {
                 if (!seenUrls.add(r.url)) continue
-                val key = normalizeName(r.name).ifEmpty { r.url }
+                // Same tvg-id = same channel, even if the name differs; otherwise match by cleaned name.
+                val id = r.tvgId.lowercase().substringBefore('@').trim()
+                val nameKey = channelNameKey(r.name).ifEmpty { r.url }
+                val key = (if (id.isNotEmpty()) idToKey[id] else null) ?: nameKey
+                if (id.isNotEmpty()) idToKey.putIfAbsent(id, key)
                 groups.getOrPut(key) { ArrayList() }.add(r to hint)
             }
         }

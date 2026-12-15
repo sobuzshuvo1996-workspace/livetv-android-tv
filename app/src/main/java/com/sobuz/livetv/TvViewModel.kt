@@ -45,6 +45,8 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Dead stream links (from the background check or from playback). */
     var deadUrls by mutableStateOf<Set<String>>(emptySet()); private set
+    /** Response time (ms) of each working link, from the last health check. */
+    var latency by mutableStateOf<Map<String, Long>>(emptyMap()); private set
     var checkProgress by mutableStateOf<String?>(null); private set
     var epg by mutableStateOf<Map<String, List<Programme>>>(emptyMap()); private set
     var epgLoading by mutableStateOf(false); private set
@@ -156,6 +158,7 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
             val cached = checker.loadCached()
             val fresh = cached != null && System.currentTimeMillis() - cached.checkedAt < HEALTH_TTL_MS
             deadUrls = if (fresh) cached!!.offline.filterTo(HashSet()) { it in urls } else emptySet()
+            latency = if (fresh) cached!!.latency.filterKeys { it in urls } else emptyMap()
             loading = false
             maybeResume()
             if (!fresh && r.source != ChannelRepository.Source.BUILT_IN) checkChannels()
@@ -170,11 +173,12 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
         if (list.isEmpty()) return
         checkJob = viewModelScope.launch {
             checkProgress = I18n.tr("Checking channels…", "চ্যানেল যাচাই হচ্ছে…")
-            val dead = checker.check(list) { d, t -> checkProgress = I18n.tr("Checking channels $d/$t", "চ্যানেল যাচাই $d/$t") }
+            val result = checker.check(list) { d, t -> checkProgress = I18n.tr("Checking channels $d/$t", "চ্যানেল যাচাই $d/$t") }
             val totalLinks = list.sumOf { it.streams.size }
-            if (dead.size < totalLinks * 0.9) { // nearly all dead = internet down: ignore
-                deadUrls = dead
-                checker.save(dead)
+            if (result.dead.size < totalLinks * 0.9) { // nearly all dead = internet down: ignore
+                deadUrls = result.dead
+                latency = result.latency
+                checker.save(result)
             }
             checkProgress = null
         }
@@ -225,7 +229,10 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Links of a channel, working ones first. */
-    fun orderedStreams(ch: Channel): List<StreamSource> = ch.streams.sortedBy { if (it.url in deadUrls) 1 else 0 }
+    /** Working links first, then the fastest to answer; dead links go last. */
+    fun orderedStreams(ch: Channel): List<StreamSource> = ch.streams.sortedWith(
+        compareBy({ if (it.url in deadUrls) 1 else 0 }, { latency[it.url] ?: Long.MAX_VALUE }),
+    )
 
     // ---- favorites / hidden ----
     fun isFavorite(ch: Channel?) = ch != null && ch.url in favorites
