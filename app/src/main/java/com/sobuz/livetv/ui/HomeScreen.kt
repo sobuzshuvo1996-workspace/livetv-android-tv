@@ -147,6 +147,8 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                 }
                 ClockText(fontSize = 18, showDate = true)
                 Spacer(Modifier.width(16.dp))
+                TvButton(tr("📅 Guide", "📅 গাইড")) { vm.screen = Screen.GUIDE }
+                Spacer(Modifier.width(10.dp))
                 TvButton(tr("🔍 Search", "🔍 খুঁজুন")) { vm.screen = Screen.SEARCH }
                 Spacer(Modifier.width(10.dp))
                 TvButton(if (I18n.bangla) "EN" else "বাংলা") { vm.updateBangla(!I18n.bangla) }

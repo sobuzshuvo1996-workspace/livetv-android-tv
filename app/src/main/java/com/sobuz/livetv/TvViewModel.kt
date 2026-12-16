@@ -26,7 +26,7 @@ import com.sobuz.livetv.ui.I18n
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-enum class Screen { HOME, PLAYER, SETTINGS, SEARCH, MANAGE }
+enum class Screen { HOME, PLAYER, SETTINGS, SEARCH, MANAGE, GUIDE }
 
 class TvViewModel(app: Application) : AndroidViewModel(app) {
 
