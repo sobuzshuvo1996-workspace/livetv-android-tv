@@ -193,9 +193,9 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                             onClick = { vm.open(vm.homeCategory, ch) },
                             focusedScale = 1.03f,
                             shape = RoundedCornerShape(18.dp),
-                            modifier = Modifier.width(200.dp).height(112.dp),
+                            modifier = Modifier.width(220.dp).height(124.dp),
                         ) { _ ->
-                            Box(Modifier.fillMaxSize().background(CardBg)) {
+                            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF173A2C), CardBg)))) {
                                 ChannelLogo(
                                     ch.name, ch.logo, 40.dp,
                                     Modifier.align(Alignment.Center).width(150.dp).height(56.dp),
