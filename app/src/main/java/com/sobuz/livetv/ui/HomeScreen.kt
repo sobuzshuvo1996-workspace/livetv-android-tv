@@ -8,6 +8,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -183,12 +186,17 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                     fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary,
                     modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
                 )
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                val featured = list.take(6)
+                val pagerState = rememberPagerState { featured.size }
+                HorizontalPager(
+                    state = pagerState,
+                    pageSize = PageSize.Fixed(220.dp),
+                    pageSpacing = 10.dp,
                     contentPadding = PaddingValues(horizontal = 2.dp),
                     modifier = Modifier.padding(bottom = 10.dp),
-                ) {
-                    items(list.take(6), key = { it.key }) { ch ->
+                ) { page ->
+                    val ch = featured[page]
+                    run {
                         FocusBox(
                             onClick = { vm.open(vm.homeCategory, ch) },
                             focusedScale = 1.03f,
