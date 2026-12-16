@@ -1,5 +1,7 @@
 package com.sobuz.livetv.ui
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import android.media.MediaPlayer
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -236,6 +238,23 @@ fun IntroScreen(withSound: Boolean, onFinish: () -> Unit) {
                 "Bangla • India • Sports • News",
                 color = Color(0xFF9FD9BC).copy(alpha = tagline),
                 fontSize = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 2.sp,
+            )
+        }
+        // slim progress line along the bottom; fills over the same 3.3 s as the animation
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 56.dp)
+                .width(180.dp)
+                .height(3.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(Color.White.copy(alpha = 0.12f * tagline)),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(seg(t, 0.2f, 3.3f))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF2BD17E), Color(0xFFFF3B30)))),
             )
         }
     }
