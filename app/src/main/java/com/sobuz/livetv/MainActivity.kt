@@ -1,6 +1,7 @@
 package com.sobuz.livetv
 
 import android.app.PictureInPictureParams
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
@@ -54,6 +55,7 @@ class MainActivity : ComponentActivity() {
             LiveTvTheme {
                 LaunchedEffect(vm.quality) { controller.applyQuality(vm.quality) }
                 LaunchedEffect(vm.lite) { UiPrefs.lite = vm.lite }
+                LaunchedEffect(vm.screen) { applyOrientation(vm.screen) }
                 LaunchedEffect(vm.evenVolume, vm.nightMode) { controller.setAudioFx(vm.evenVolume, vm.nightMode) }
                 LaunchedEffect(Unit) { while (true) { vm.checkReminders(); delay(20_000) } }
                 DisposableEffect(vm) {
@@ -79,6 +81,15 @@ class MainActivity : ComponentActivity() {
                 vm.activeReminder?.let { r -> if (vm.introDone) ReminderPopup(vm, r) }
                 }
             }
+        }
+    }
+
+    /** TV boxes stay landscape. Phones browse in portrait and rotate freely while watching. */
+    private fun applyOrientation(screen: Screen) {
+        requestedOrientation = when {
+            isTv -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            screen == Screen.PLAYER -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
     }
 
