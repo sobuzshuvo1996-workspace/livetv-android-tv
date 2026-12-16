@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -166,7 +167,8 @@ fun ChannelCard(
     previewPlayer: Player? = null,
     onClick: () -> Unit,
 ) {
-    FocusBox(onClick = onClick, modifier = modifier.fillMaxWidth().aspectRatio(16f / 10f)) { focused ->
+    val phone = LocalConfiguration.current.screenWidthDp < 600
+    FocusBox(onClick = onClick, modifier = modifier.fillMaxWidth().aspectRatio(if (phone) 1.2f else 16f / 10f)) { focused ->
         if (onFocusChange != null) LaunchedEffect(focused) { onFocusChange(focused) }
         if (previewPlayer != null) {
             // Live preview inside the card
@@ -198,10 +200,15 @@ fun ChannelCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            ChannelLogo(ch.name, ch.logo, 46.dp, Modifier.fillMaxWidth().height(52.dp))
-            Spacer(Modifier.height(6.dp))
+            if (phone) {
+                ChannelLogo(ch.name, ch.logo, 30.dp, Modifier.fillMaxWidth().height(36.dp))
+                Spacer(Modifier.height(4.dp))
+            } else {
+                ChannelLogo(ch.name, ch.logo, 46.dp, Modifier.fillMaxWidth().height(52.dp))
+                Spacer(Modifier.height(6.dp))
+            }
             Text(
-                ch.name, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                ch.name, fontSize = if (phone) 12.sp else 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
                 color = TextPrimary, textAlign = TextAlign.Center,
             )
@@ -210,7 +217,7 @@ fun ChannelCard(
                 nowTitle != null -> nowTitle
                 else -> "%s  ·  %s".format(numberText ?: "%03d".format(ch.number), ch.primaryCategory.title)
             }
-            Text(sub, fontSize = 11.sp, color = if (focused) Accent else TextSecondary, maxLines = 1,
+            Text(sub, fontSize = if (phone) 10.sp else 11.sp, color = if (focused) Accent else TextSecondary, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
         }
         Row(Modifier.align(Alignment.TopEnd).padding(7.dp)) {
