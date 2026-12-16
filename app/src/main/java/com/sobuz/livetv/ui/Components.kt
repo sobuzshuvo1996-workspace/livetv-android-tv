@@ -168,7 +168,11 @@ fun ChannelCard(
     onClick: () -> Unit,
 ) {
     val phone = LocalConfiguration.current.screenWidthDp < 600
-    FocusBox(onClick = onClick, modifier = modifier.fillMaxWidth().aspectRatio(if (phone) 1.2f else 16f / 10f)) { focused ->
+    FocusBox(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().aspectRatio(if (phone) 1.2f else 16f / 10f),
+        shape = if (phone) RoundedCornerShape(16.dp) else RoundedCornerShape(12.dp),
+    ) { focused ->
         if (onFocusChange != null) LaunchedEffect(focused) { onFocusChange(focused) }
         if (previewPlayer != null) {
             // Live preview inside the card
