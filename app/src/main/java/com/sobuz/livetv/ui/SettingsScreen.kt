@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
 package com.sobuz.livetv.ui
 
 import android.content.Intent
@@ -186,7 +188,7 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
             Section(tr("Internet speed test", "ইন্টারনেট স্পিড টেস্ট"))
             ChipRow {
                 TvButton(if (vm.speedRunning) tr("⏳ Testing…", "⏳ পরীক্ষা চলছে…") else tr("⚡ Run speed test", "⚡ স্পিড টেস্ট করুন")) { vm.runSpeedTest() }
-                vm.speedResult?.let { Text(it, color = Gold, fontSize = 16.sp, modifier = Modifier.align(Alignment.CenterVertically)) }
+                vm.speedResult?.let { Text(it, color = Gold, fontSize = 16.sp) }
             }
 
             Section(tr("Screen fit", "স্ক্রিন সাইজ"))
@@ -231,7 +233,7 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
                 SwitchRow(tr("TV guide on", "টিভি গাইড চালু"), checked = vm.epgEnabled) { vm.updateEpg(!vm.epgEnabled) }
                 TvButton(if (vm.epgLoading) tr("⏳ Loading…", "⏳ লোড হচ্ছে…") else tr("⟳ Reload guide", "⟳ গাইড রিলোড")) { vm.loadEpg(force = true) }
                 Text(tr("${vm.epg.size} channels have a guide", "${vm.epg.size}টি চ্যানেলের গাইড আছে"), color = TextSecondary, fontSize = 14.sp,
-                    modifier = Modifier.align(Alignment.CenterVertically))
+                    )
             }
             Spacer(Modifier.height(10.dp))
             field(epgText, { epgText = it }, tr("Extra XMLTV guide link (optional)", "অতিরিক্ত XMLTV গাইড লিংক (ঐচ্ছিক)")) { vm.updateEpgExtra(epgText) }
@@ -292,7 +294,7 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
                     vm.updateProgress?.let { tr("Downloading $it%", "ডাউনলোড $it%") } ?: tr("⬇ Install ${vm.update?.name}", "⬇ ইনস্টল ${vm.update?.name}"),
                     color = Accent,
                 ) { vm.installUpdate() }
-                vm.updateMessage?.let { Text(it, color = Gold, fontSize = 14.sp, modifier = Modifier.align(Alignment.CenterVertically)) }
+                vm.updateMessage?.let { Text(it, color = Gold, fontSize = 14.sp) }
             }
 
             Section(tr("Status", "অবস্থা"))

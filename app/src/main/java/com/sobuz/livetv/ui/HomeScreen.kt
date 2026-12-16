@@ -397,15 +397,15 @@ private fun PhoneBottomBar(vm: TvViewModel) {
             .padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
-        PhoneNavItem("📅", tr("Guide", "গাইড")) { vm.screen = Screen.GUIDE }
-        PhoneNavItem("🔍", tr("Search", "খুঁজুন")) { vm.screen = Screen.SEARCH }
-        PhoneNavItem("⚙", tr("Settings", "সেটিংস")) { vm.screen = Screen.SETTINGS }
+        PhoneNavItem("📅", tr("Guide", "গাইড"), Modifier.weight(1f)) { vm.screen = Screen.GUIDE }
+        PhoneNavItem("🔍", tr("Search", "খুঁজুন"), Modifier.weight(1f)) { vm.screen = Screen.SEARCH }
+        PhoneNavItem("⚙", tr("Settings", "সেটিংস"), Modifier.weight(1f)) { vm.screen = Screen.SETTINGS }
     }
 }
 
 @Composable
-private fun PhoneNavItem(icon: String, label: String, onClick: () -> Unit) {
-    FocusBox(onClick = onClick, focusedScale = 1.04f, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f)) {
+private fun PhoneNavItem(icon: String, label: String, modifier: Modifier, onClick: () -> Unit) {
+    FocusBox(onClick = onClick, focusedScale = 1.04f, shape = RoundedCornerShape(14.dp), modifier = modifier) {
         Column(Modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(icon, fontSize = 18.sp)
             Text(label, fontSize = 11.sp, color = TextSecondary)
