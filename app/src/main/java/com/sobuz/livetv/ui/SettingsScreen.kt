@@ -2,6 +2,7 @@
 
 package com.sobuz.livetv.ui
 
+import androidx.compose.ui.draw.clip
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -393,5 +394,13 @@ private fun SwitchRow(label: String, checked: Boolean, onClick: () -> Unit) {
 /** Vertical list of switch rows. */
 @Composable
 private fun SwitchColumn(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .widthIn(max = 720.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(CardBg)
+            .padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) { content() }
 }
