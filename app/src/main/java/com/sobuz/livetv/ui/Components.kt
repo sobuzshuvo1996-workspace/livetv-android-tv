@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.content.Context
@@ -144,7 +145,7 @@ fun ChannelLogo(name: String, logo: String?, size: Dp, modifier: Modifier = Modi
             val px = with(LocalDensity.current) { (size * 2).roundToPx() }
             AsyncImage(
                 model = remember(logo, px) {
-                    coil.request.ImageRequest.Builder(ctx).data(logo).size(px).crossfade(false).build()
+                    coil.request.ImageRequest.Builder(ctx).data(logo).size(px).build()
                 },
                 imageLoader = logoLoader(ctx),
                 contentDescription = name,
