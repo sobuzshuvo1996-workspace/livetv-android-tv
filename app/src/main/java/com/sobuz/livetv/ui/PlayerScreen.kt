@@ -243,14 +243,21 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
             .background(Color.Black)
             // Touch (phones): tap = channel list, tap right third = info, swipe up/down = change channel
             .pointerInput(Unit) {
-                detectTapGestures { pos ->
-                    lastInput = SystemClock.uptimeMillis()
-                    overlay = when {
-                        overlay != Overlay.NONE -> Overlay.NONE
-                        pos.x > size.width * 0.66f -> Overlay.INFO
-                        else -> Overlay.DRAWER
-                    }
-                }
+                detectTapGestures(
+                    // Double tap = play / pause (no more waiting for the menu to close)
+                    onDoubleTap = {
+                        lastInput = SystemClock.uptimeMillis()
+                        if (overlay == Overlay.NONE) controller.togglePause()
+                    },
+                    onTap = { pos ->
+                        lastInput = SystemClock.uptimeMillis()
+                        overlay = when {
+                            overlay != Overlay.NONE -> Overlay.NONE
+                            pos.x > size.width * 0.66f -> Overlay.INFO
+                            else -> Overlay.DRAWER
+                        }
+                    },
+                )
             }
             .pointerInput(Unit) {
                 var total = 0f
