@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.remember
@@ -123,7 +124,11 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
     val phone = LocalConfiguration.current.screenWidthDp < 600
     var text by remember { mutableStateOf(vm.playlistUrls) }
     var epgText by remember { mutableStateOf(vm.epgExtra) }
-    var extraText by remember { mutableStateOf(vm.extraPlaylists) }
+    // Four separate boxes for extra (ISP) links
+    val extraLinks = remember {
+        val saved = vm.extraPlaylists.lines().filter { it.isNotBlank() }
+        mutableStateListOf(*Array(4) { saved.getOrElse(it) { "" } })
+    }
     var pinMode by remember { mutableStateOf(PinMode.NONE) }
     var aboutTaps by remember { mutableIntStateOf(0) }
     var phoneSetup by remember { mutableStateOf(false) }
@@ -269,11 +274,17 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
             Section(tr("My ISP / extra playlist", "আমার ISP / অতিরিক্ত প্লেলিস্ট"),
                 tr("Many ISPs in Bangladesh give customers a free IPTV (M3U) link with 50-100+ local channels that play fast over BDIX. Paste up to 4 links here, one per line - they are added on top of the main list.",
                     "বাংলাদেশের অনেক ISP গ্রাহকদের ফ্রি IPTV (M3U) লিংক দেয় — ৫০–১০০+ দেশি চ্যানেল, BDIX-এ দ্রুত চলে। ৪টি পর্যন্ত লিংক এখানে দিন, প্রতি লাইনে একটি — মূল তালিকার সাথে যোগ হবে।"))
-            field(extraText, { extraText = it }, "http://iptv.your-isp.net/playlist.m3u", multiline = true) { }
+            extraLinks.indices.forEach { i ->
+                field(extraLinks[i], { extraLinks[i] = it }, "http://iptv.your-isp.net/link${i + 1}.m3u") { }
+                Spacer(Modifier.height(8.dp))
+            }
             Spacer(Modifier.height(12.dp))
             ChipRow {
-                TvButton(tr("✔ Save & Reload", "✔ সেভ ও রিলোড")) { vm.saveExtraPlaylists(extraText); back() }
-                if (vm.extraPlaylists.isNotBlank()) TvButton(tr("Remove", "মুছুন")) { extraText = ""; vm.saveExtraPlaylists("") }
+                TvButton(tr("✔ Save & Reload", "✔ সেভ ও রিলোড")) { vm.saveExtraPlaylists(extraLinks.joinToString("\n")); back() }
+                if (vm.extraPlaylists.isNotBlank()) TvButton(tr("Remove", "মুছুন")) {
+                    extraLinks.indices.forEach { extraLinks[it] = "" }
+                    vm.saveExtraPlaylists("")
+                }
             }
             val savedExtra = vm.extraPlaylists.lines().count { it.isNotBlank() }
             Text(
