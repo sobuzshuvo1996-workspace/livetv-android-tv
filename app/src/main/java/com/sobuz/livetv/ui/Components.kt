@@ -49,6 +49,7 @@ import android.content.Context
 import coil.ImageLoader
 import coil.compose.AsyncImage
 import coil.decode.SvgDecoder
+import coil.memory.MemoryCache
 import coil.request.CachePolicy
 import androidx.compose.ui.platform.LocalContext
 import androidx.annotation.OptIn
@@ -112,6 +113,8 @@ private var logoLoader: ImageLoader? = null
 private fun logoLoader(context: Context): ImageLoader =
     logoLoader ?: ImageLoader.Builder(context.applicationContext)
         .components { add(SvgDecoder.Factory()) }
+        // Keep logo memory small: TV boxes often have 1–2 GB RAM.
+        .memoryCache { MemoryCache.Builder(context.applicationContext).maxSizePercent(0.12).build() }
         .diskCachePolicy(CachePolicy.ENABLED)
         .memoryCachePolicy(CachePolicy.ENABLED)
         .build()
