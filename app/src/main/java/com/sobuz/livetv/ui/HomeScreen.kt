@@ -176,6 +176,47 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
             }
             Spacer(Modifier.height(if (phone) 6.dp else 14.dp))
 
+            // ---------- featured row (phones, "All" tab only) ----------
+            if (phone && vm.homeCategory == Category.ALL && list.isNotEmpty()) {
+                Text(
+                    tr("Featured", "বিশেষ চ্যানেল"),
+                    fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+                )
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(horizontal = 2.dp),
+                    modifier = Modifier.padding(bottom = 10.dp),
+                ) {
+                    items(list.take(6), key = { it.key }) { ch ->
+                        FocusBox(
+                            onClick = { vm.open(vm.homeCategory, ch) },
+                            focusedScale = 1.03f,
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.width(200.dp).height(112.dp),
+                        ) { _ ->
+                            Box(Modifier.fillMaxSize().background(CardBg)) {
+                                ChannelLogo(
+                                    ch.name, ch.logo, 40.dp,
+                                    Modifier.align(Alignment.Center).width(150.dp).height(56.dp),
+                                )
+                                Row(
+                                    Modifier.align(Alignment.TopStart).padding(8.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(LiveRed)
+                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                ) { Text("LIVE", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+                                Text(
+                                    ch.name, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    color = TextPrimary,
+                                    modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // ---------- category tabs ----------
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(if (phone) 8.dp else 12.dp),
