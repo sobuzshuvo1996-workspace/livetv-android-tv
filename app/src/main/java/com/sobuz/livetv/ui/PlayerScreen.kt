@@ -1,5 +1,6 @@
 package com.sobuz.livetv.ui
 
+import androidx.compose.foundation.clickable
 import android.app.Activity
 import android.os.SystemClock
 import android.view.KeyEvent as AndroidKeyEvent
@@ -403,6 +404,39 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             ChannelBanner(vm, controller, channel, digits)
+        }
+
+        // Phones: top bar with back button, channel name and LIVE badge (auto-hides with the banner)
+        val phoneUi = LocalConfiguration.current.screenWidthDp < 600
+        AnimatedVisibility(
+            visible = phoneUi && (showBanner || paused) && overlay == Overlay.NONE && !locked,
+            enter = fadeIn(), exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopCenter),
+        ) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.8f), Color.Transparent)))
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f))
+                        .clickable { vm.screen = Screen.HOME },
+                    contentAlignment = Alignment.Center,
+                ) { Text("←", color = Color.White, fontSize = 18.sp) }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        channel?.name ?: "", color = Color.White, fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(channel?.primaryCategory?.title ?: "", color = TextSecondary, fontSize = 12.sp, maxLines = 1)
+                }
+                Box(Modifier.clip(RoundedCornerShape(6.dp)).background(LiveRed).padding(horizontal = 6.dp, vertical = 2.dp)) {
+                    Text("LIVE", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
 
         AnimatedVisibility(
