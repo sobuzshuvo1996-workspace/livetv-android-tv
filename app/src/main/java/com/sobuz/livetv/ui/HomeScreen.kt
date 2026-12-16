@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -120,6 +123,7 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
         runCatching { tabRequester.requestFocus() }
     }
 
+    val phone = LocalConfiguration.current.screenWidthDp < 600
     Box(
         Modifier
             .fillMaxSize()
@@ -135,10 +139,27 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
             Modifier
                 .fillMaxSize()
                 .background(Brush.verticalGradient(listOf(Color(0xFF0D2A1D), Bg, Bg)))
-                .padding(horizontal = 40.dp, vertical = 22.dp)
+                .padding(horizontal = if (phone) 12.dp else 40.dp, vertical = if (phone) 8.dp else 22.dp)
         ) {
             // ---------- top bar ----------
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (phone) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AmarLogo(Modifier.height(30.dp))
+                    Spacer(Modifier.weight(1f))
+                    ClockText(fontSize = 14, showDate = false)
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PhoneChip(tr("📅 Guide", "📅 গাইড")) { vm.screen = Screen.GUIDE }
+                    PhoneChip(tr("🔍 Search", "🔍 খুঁজুন")) { vm.screen = Screen.SEARCH }
+                    PhoneChip(if (I18n.bangla) "EN" else "বাংলা") { vm.updateBangla(!I18n.bangla) }
+                    PhoneChip(tr("⟳ Refresh", "⟳ রিফ্রেশ")) { vm.reload() }
+                    PhoneChip(tr("⚙ Settings", "⚙ সেটিংস")) { vm.screen = Screen.SETTINGS }
+                }
+            } else Row(verticalAlignment = Alignment.CenterVertically) {
                 AmarLogo(Modifier.height(44.dp))
                 Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f)) {
@@ -157,12 +178,12 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                 Spacer(Modifier.width(10.dp))
                 TvButton(tr("⚙ Settings", "⚙ সেটিংস")) { vm.screen = Screen.SETTINGS }
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(if (phone) 6.dp else 14.dp))
 
             // ---------- category tabs ----------
             LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(vertical = 8.dp, horizontal = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (phone) 8.dp else 12.dp),
+                contentPadding = PaddingValues(vertical = if (phone) 2.dp else 8.dp, horizontal = if (phone) 0.dp else 6.dp),
             ) {
                 items(Category.entries, key = { it.name }) { cat ->
                     val sel = cat == vm.homeCategory
@@ -174,10 +195,13 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                         shape = RoundedCornerShape(24.dp),
                         modifier = if (sel) Modifier.focusRequester(tabRequester) else Modifier,
                     ) { focused ->
-                        Row(Modifier.padding(horizontal = 18.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            Modifier.padding(horizontal = if (phone) 12.dp else 18.dp, vertical = if (phone) 6.dp else 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             if (vm.pinSet && cat.name in vm.lockedCategories) Text("🔒 ", fontSize = 13.sp)
                             Text(
-                                cat.title, fontSize = 16.sp,
+                                cat.title, fontSize = if (phone) 14.sp else 16.sp,
                                 fontWeight = if (sel || focused) FontWeight.Bold else FontWeight.Normal,
                                 color = if (sel || focused) TextPrimary else TextSecondary,
                             )
@@ -216,11 +240,11 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
             } else {
                 val isFav = vm.homeCategory == Category.FAVORITES
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 170.dp),
+                    columns = GridCells.Adaptive(minSize = if (phone) 112.dp else 170.dp),
                     state = gridState,
-                    contentPadding = PaddingValues(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                    contentPadding = PaddingValues(if (phone) 2.dp else 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (phone) 10.dp else 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (phone) 10.dp else 20.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     itemsIndexed(list, key = { _, ch -> ch.key }) { index, ch ->
@@ -315,3 +339,10 @@ private fun statusText(vm: TvViewModel): String {
     return tr("${vm.visibleChannels.size} channels", "${vm.visibleChannels.size}টি চ্যানেল") + "  ·  $src$hidden$progress$epg$err"
 }
 
+/** Compact button for phone top bar. */
+@Composable
+private fun PhoneChip(label: String, onClick: () -> Unit) {
+    FocusBox(onClick = onClick, focusedScale = 1.04f) {
+        Text(label, Modifier.padding(horizontal = 12.dp, vertical = 6.dp), color = TextPrimary, fontSize = 13.sp)
+    }
+}
