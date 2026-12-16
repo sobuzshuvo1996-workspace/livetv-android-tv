@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +30,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -159,9 +163,9 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
 
             Section(tr("Sound", "সাউন্ড"), tr("Even volume keeps loud and quiet channels at a similar level.",
                 "সমান ভলিউম: জোরে আর আস্তে চ্যানেলের আওয়াজ কাছাকাছি রাখে।"))
-            ChipRow {
-                OptionChip(tr("Even volume", "সমান ভলিউম"), selected = vm.evenVolume) { vm.updateEvenVolume(!vm.evenVolume) }
-                OptionChip(tr("Night mode (soft bangs, clear speech)", "নাইট মোড (বিকট শব্দ কম, কথা পরিষ্কার)"), selected = vm.nightMode) { vm.updateNightMode(!vm.nightMode) }
+            SwitchColumn {
+                SwitchRow(tr("Even volume", "সমান ভলিউম"), checked = vm.evenVolume) { vm.updateEvenVolume(!vm.evenVolume) }
+                SwitchRow(tr("Night mode (soft bangs, clear speech)", "নাইট মোড (বিকট শব্দ কম, কথা পরিষ্কার)"), checked = vm.nightMode) { vm.updateNightMode(!vm.nightMode) }
             }
 
             Section(tr("Are you still watching?", "আপনি কি এখনো দেখছেন?"),
@@ -189,12 +193,12 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
             ChipRow { Aspect.entries.forEach { a -> OptionChip(a.title, selected = vm.aspect == a) { vm.updateAspect(a) } } }
 
             Section(tr("Channels", "চ্যানেল"), tr("Offline links are found automatically every 6 hours.", "বন্ধ লিংক প্রতি ৬ ঘণ্টায় নিজে থেকে খোঁজা হয়।"))
-            ChipRow {
-                OptionChip(tr("Hide offline channels", "বন্ধ চ্যানেল লুকান"), selected = vm.hideOffline) { vm.updateHideOffline(!vm.hideOffline) }
-                OptionChip(tr("Auto-skip offline channels", "বন্ধ চ্যানেল নিজে থেকে পার"), selected = vm.autoSkip) { vm.updateAutoSkip(!vm.autoSkip) }
-                OptionChip(tr("Open last channel on start", "শুরুতে শেষ চ্যানেল চালু"), selected = vm.resumeLast) { vm.updateResumeLast(!vm.resumeLast) }
-                OptionChip(tr("Live preview on home", "হোমে লাইভ প্রিভিউ"), selected = vm.previewEnabled) { vm.updatePreview(!vm.previewEnabled) }
-                OptionChip(tr("Logo watermark on video", "ভিডিওতে লোগো ওয়াটারমার্ক"), selected = vm.watermark) { vm.updateWatermark(!vm.watermark) }
+            SwitchColumn {
+                SwitchRow(tr("Hide offline channels", "বন্ধ চ্যানেল লুকান"), checked = vm.hideOffline) { vm.updateHideOffline(!vm.hideOffline) }
+                SwitchRow(tr("Auto-skip offline channels", "বন্ধ চ্যানেল নিজে থেকে পার"), checked = vm.autoSkip) { vm.updateAutoSkip(!vm.autoSkip) }
+                SwitchRow(tr("Open last channel on start", "শুরুতে শেষ চ্যানেল চালু"), checked = vm.resumeLast) { vm.updateResumeLast(!vm.resumeLast) }
+                SwitchRow(tr("Live preview on home", "হোমে লাইভ প্রিভিউ"), checked = vm.previewEnabled) { vm.updatePreview(!vm.previewEnabled) }
+                SwitchRow(tr("Logo watermark on video", "ভিডিওতে লোগো ওয়াটারমার্ক"), checked = vm.watermark) { vm.updateWatermark(!vm.watermark) }
             }
             Spacer(Modifier.height(10.dp))
             ChipRow {
@@ -204,8 +208,8 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
             }
 
             Section(tr("TV box", "টিভি বক্স"))
-            ChipRow {
-                OptionChip(tr("Start app when the box turns on", "বক্স চালু হলে অ্যাপ চালু"), selected = vm.autoStart) {
+            SwitchColumn {
+                SwitchRow(tr("Start app when the box turns on", "বক্স চালু হলে অ্যাপ চালু"), checked = vm.autoStart) {
                     val v = !vm.autoStart
                     vm.updateAutoStart(v)
                 }
@@ -215,16 +219,16 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
                 ) { vm.updateLite(!vm.lite) }
             }
             Spacer(Modifier.height(10.dp))
-            ChipRow {
-                OptionChip(tr("Opening animation", "শুরুর অ্যানিমেশন"), selected = vm.introEnabled) { vm.updateIntro(!vm.introEnabled) }
-                OptionChip(tr("Opening sound", "শুরুর সাউন্ড"), selected = vm.introSound) { vm.updateIntroSound(!vm.introSound) }
+            SwitchColumn {
+                SwitchRow(tr("Opening animation", "শুরুর অ্যানিমেশন"), checked = vm.introEnabled) { vm.updateIntro(!vm.introEnabled) }
+                SwitchRow(tr("Opening sound", "শুরুর সাউন্ড"), checked = vm.introSound) { vm.updateIntroSound(!vm.introSound) }
             }
             Text(tr("Lite mode turns off logos and animations for weak boxes.", "লাইট মোডে লোগো ও অ্যানিমেশন বন্ধ থাকে — দুর্বল বক্সে দ্রুত চলে।"),
                 fontSize = 13.sp, color = TextSecondary, modifier = Modifier.padding(top = 6.dp))
 
             Section(tr("TV guide (EPG)", "টিভি গাইড (EPG)"), tr("Shows what is on now and next.", "এখন কী চলছে আর পরে কী — দেখায়।"))
-            ChipRow {
-                OptionChip(tr("TV guide on", "টিভি গাইড চালু"), selected = vm.epgEnabled) { vm.updateEpg(!vm.epgEnabled) }
+            SwitchColumn {
+                SwitchRow(tr("TV guide on", "টিভি গাইড চালু"), checked = vm.epgEnabled) { vm.updateEpg(!vm.epgEnabled) }
                 TvButton(if (vm.epgLoading) tr("⏳ Loading…", "⏳ লোড হচ্ছে…") else tr("⟳ Reload guide", "⟳ গাইড রিলোড")) { vm.loadEpg(force = true) }
                 Text(tr("${vm.epg.size} channels have a guide", "${vm.epg.size}টি চ্যানেলের গাইড আছে"), color = TextSecondary, fontSize = 14.sp,
                     modifier = Modifier.align(Alignment.CenterVertically))
@@ -359,4 +363,33 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
         }
         if (phoneSetup) PhoneSetupDialog(vm) { phoneSetup = false }
     }
+}
+
+/** One on/off setting as a full-width row with a switch. */
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, onClick: () -> Unit) {
+    FocusBox(
+        onClick = onClick,
+        focusedScale = 1.02f,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp),
+    ) { focused ->
+        Row(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                label, Modifier.weight(1f), fontSize = 15.sp,
+                color = if (focused || checked) TextPrimary else TextSecondary,
+            )
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                colors = SwitchDefaults.colors(checkedTrackColor = Accent, checkedThumbColor = Bg),
+            )
+        }
+    }
+}
+
+/** Vertical list of switch rows. */
+@Composable
+private fun SwitchColumn(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }

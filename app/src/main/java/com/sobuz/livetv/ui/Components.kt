@@ -201,7 +201,12 @@ fun ChannelCard(
             verticalArrangement = Arrangement.Center,
         ) {
             if (phone) {
-                ChannelLogo(ch.name, ch.logo, 30.dp, Modifier.fillMaxWidth().height(36.dp))
+                ChannelLogo(
+                    ch.name, ch.logo, 30.dp,
+                    Modifier.fillMaxWidth().height(36.dp)
+                        .background(Color(0xFFF4F8F6), RoundedCornerShape(8.dp))
+                        .padding(3.dp),
+                )
                 Spacer(Modifier.height(4.dp))
             } else {
                 ChannelLogo(ch.name, ch.logo, 46.dp, Modifier.fillMaxWidth().height(52.dp))
