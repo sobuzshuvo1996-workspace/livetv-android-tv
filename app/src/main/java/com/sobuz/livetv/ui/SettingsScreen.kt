@@ -86,12 +86,19 @@ private fun ChipRow(content: @Composable FlowRowScope.() -> Unit) {
 }
 
 @Composable
-private fun field(value: String, onChange: (String) -> Unit, placeholder: String, onDone: () -> Unit) {
+private fun field(
+    value: String,
+    onChange: (String) -> Unit,
+    placeholder: String,
+    multiline: Boolean = false,
+    onDone: () -> Unit,
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         modifier = Modifier.fillMaxWidth().widthIn(max = 980.dp),
-        singleLine = true,
+        singleLine = !multiline,
+        minLines = if (multiline) 3 else 1,
         placeholder = { Text(placeholder) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
@@ -251,9 +258,9 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
             }
 
             Section(tr("My ISP / extra playlist", "আমার ISP / অতিরিক্ত প্লেলিস্ট"),
-                tr("Many ISPs in Bangladesh give customers a free IPTV (M3U) link with 50-100+ local channels that play fast over BDIX. Ask your ISP and paste it here - it is added on top of the main list.",
-                    "বাংলাদেশের অনেক ISP গ্রাহকদের ফ্রি IPTV (M3U) লিংক দেয় — ৫০–১০০+ দেশি চ্যানেল, BDIX-এ দ্রুত চলে। ISP-কে জিজ্ঞেস করে লিংকটি এখানে দিন — মূল তালিকার সাথে যোগ হবে।"))
-            field(extraText, { extraText = it }, "http://iptv.your-isp.net/playlist.m3u") { vm.saveExtraPlaylists(extraText); back() }
+                tr("Many ISPs in Bangladesh give customers a free IPTV (M3U) link with 50-100+ local channels that play fast over BDIX. Paste up to 4 links here, one per line - they are added on top of the main list.",
+                    "বাংলাদেশের অনেক ISP গ্রাহকদের ফ্রি IPTV (M3U) লিংক দেয় — ৫০–১০০+ দেশি চ্যানেল, BDIX-এ দ্রুত চলে। ৪টি পর্যন্ত লিংক এখানে দিন, প্রতি লাইনে একটি — মূল তালিকার সাথে যোগ হবে।"))
+            field(extraText, { extraText = it }, "http://iptv.your-isp.net/playlist.m3u", multiline = true) { }
             Spacer(Modifier.height(12.dp))
             ChipRow {
                 TvButton(tr("✔ Save & Reload", "✔ সেভ ও রিলোড")) { vm.saveExtraPlaylists(extraText); back() }

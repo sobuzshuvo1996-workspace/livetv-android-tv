@@ -325,7 +325,13 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---- settings ----
-    fun saveExtraPlaylists(urls: String) { prefs.extraPlaylists = urls; extraPlaylists = prefs.extraPlaylists; reload() }
+    fun saveExtraPlaylists(urls: String) {
+        // Keep at most 4 extra links, one per line.
+        prefs.extraPlaylists = urls.split('\n', ' ', ';', '\t').map { it.trim() }
+            .filter { it.startsWith("http") }.distinct().take(4).joinToString("\n")
+        extraPlaylists = prefs.extraPlaylists
+        reload()
+    }
 
     fun setPlaylist(urls: String) { prefs.playlistUrls = urls; playlistUrls = prefs.playlistUrls; reload() }
     fun updateQuality(q: Quality) { quality = q; prefs.quality = q }
