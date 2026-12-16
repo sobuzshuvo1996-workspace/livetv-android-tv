@@ -52,7 +52,8 @@ class StreamChecker(private val context: Context) {
             val done = AtomicInteger(0)
             val offline = Collections.synchronizedSet(HashSet<String>())
             val latency = java.util.concurrent.ConcurrentHashMap<String, Long>()
-            val sem = Semaphore(24)
+            // TV boxes are weak: probe fewer streams at once so the UI stays smooth
+            val sem = Semaphore(if (com.sobuz.livetv.BuildConfig.IS_TV) 6 else 16)
             coroutineScope {
                 unique.map { st ->
                     async {

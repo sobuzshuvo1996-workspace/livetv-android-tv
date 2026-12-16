@@ -139,9 +139,14 @@ fun ChannelLogo(name: String, logo: String?, size: Dp, modifier: Modifier = Modi
             }
         }
         if (showImage) {
+            val ctx = LocalContext.current
+            // Decode logos at roughly the on-screen size (smaller memory, smoother scrolling on TV)
+            val px = with(LocalDensity.current) { (size * 2).roundToPx() }
             AsyncImage(
-                model = logo,
-                imageLoader = logoLoader(LocalContext.current),
+                model = remember(logo, px) {
+                    coil.request.ImageRequest.Builder(ctx).data(logo).size(px).crossfade(false).build()
+                },
+                imageLoader = logoLoader(ctx),
                 contentDescription = name,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize(),

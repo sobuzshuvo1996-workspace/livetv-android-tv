@@ -32,6 +32,21 @@ android {
         }
     }
 
+    // Two APKs from the same code: one for Android TV boxes, one for phones/tablets.
+    flavorDimensions += "device"
+    productFlavors {
+        create("tv") {
+            dimension = "device"
+            buildConfigField("boolean", "IS_TV", "true")
+            buildConfigField("String", "APK_NAME", "\"AmarLiveTV-TV.apk\"")
+        }
+        create("phone") {
+            dimension = "device"
+            buildConfigField("boolean", "IS_TV", "false")
+            buildConfigField("String", "APK_NAME", "\"AmarLiveTV-Phone.apk\"")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -48,7 +63,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     lint {
         checkReleaseBuilds = false
         abortOnError = false

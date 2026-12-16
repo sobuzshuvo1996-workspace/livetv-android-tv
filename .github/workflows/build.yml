@@ -57,8 +57,13 @@ jobs:
 
       - name: Rename APK
         run: |
-          cp app/build/outputs/apk/release/app-release.apk "AmarLiveTV-v1.0.${{ github.run_number }}.apk"
-          cp app/build/outputs/apk/release/app-release.apk "AmarLiveTV.apk"
+          TV=app/build/outputs/apk/tv/release/app-tv-release.apk
+          PH=app/build/outputs/apk/phone/release/app-phone-release.apk
+          cp "$TV" "AmarLiveTV-TV-v1.0.${{ github.run_number }}.apk"
+          cp "$TV" "AmarLiveTV-TV.apk"
+          cp "$PH" "AmarLiveTV-Phone-v1.0.${{ github.run_number }}.apk"
+          cp "$PH" "AmarLiveTV-Phone.apk"
+          cp "$PH" "AmarLiveTV.apk"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -70,9 +75,11 @@ jobs:
           tag_name: v1.0.${{ github.run_number }}
           name: Amar Live TV v1.0.${{ github.run_number }}
           body: |
-            **Amar Live TV** — Android: https://github.com/sobuzshuvo1996-workspace/livetv-android-tv/releases/latest/download/AmarLiveTV.apk
+            **Amar Live TV**
+            Android TV box: https://github.com/sobuzshuvo1996-workspace/livetv-android-tv/releases/latest/download/AmarLiveTV-TV.apk
+            Phone / tablet: https://github.com/sobuzshuvo1996-workspace/livetv-android-tv/releases/latest/download/AmarLiveTV-Phone.apk
             Windows: https://github.com/sobuzshuvo1996-workspace/livetv-android-tv/releases/latest/download/AmarLiveTV-Setup.exe
-            Android TV box: open the link in the Downloader app. Phone: open the link and install. Windows: run the installer.
+            TV box: open the TV link in the Downloader app. Phone: open the phone link and install. Windows: run the installer.
             Designed & developed by Sobuz Islam Shuvo
           files: |
             AmarLiveTV-*.apk
