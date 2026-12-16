@@ -2,6 +2,7 @@
 
 package com.sobuz.livetv.ui
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import android.content.Intent
 import android.net.Uri
@@ -119,6 +120,7 @@ private fun field(
 @Composable
 fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
     val back = { vm.screen = Screen.HOME }
+    val phone = LocalConfiguration.current.screenWidthDp < 600
     var text by remember { mutableStateOf(vm.playlistUrls) }
     var epgText by remember { mutableStateOf(vm.epgExtra) }
     var extraText by remember { mutableStateOf(vm.extraPlaylists) }
@@ -273,6 +275,11 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
                 TvButton(tr("✔ Save & Reload", "✔ সেভ ও রিলোড")) { vm.saveExtraPlaylists(extraText); back() }
                 if (vm.extraPlaylists.isNotBlank()) TvButton(tr("Remove", "মুছুন")) { extraText = ""; vm.saveExtraPlaylists("") }
             }
+            val savedExtra = vm.extraPlaylists.lines().count { it.isNotBlank() }
+            Text(
+                tr("Saved: $savedExtra of 4 links. Extra links beyond 4 are ignored.", "সেভ আছে: $savedExtra / ৪টি লিংক। ৪টির বেশি লিংক বাদ যাবে।"),
+                fontSize = 13.sp, color = TextSecondary, modifier = Modifier.padding(top = 8.dp),
+            )
 
             Section(tr("Playlist link (M3U / M3U8)", "প্লেলিস্ট লিংক (M3U / M3U8)"),
                 tr("Bangladesh + India loads by default. Separate several links with a space.", "ডিফল্ট: বাংলাদেশ + ভারত। একাধিক লিংক স্পেস দিয়ে আলাদা করুন।"))
@@ -307,7 +314,11 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
             vm.loadError?.let { Text(tr("Last problem: ", "সর্বশেষ সমস্যা: ") + it, fontSize = 15.sp, color = LiveRed) }
 
             Section(tr("Remote control", "রিমোট কন্ট্রোল"))
-            listOf(
+            if (phone) listOf(
+                tr("Phone: tap = list, tap right side = options, swipe up / down = change channel, double tap = play / pause",
+                    "ফোন: ট্যাপ = তালিকা, ডানে ট্যাপ = অপশন, উপরে / নিচে সোয়াইপ = চ্যানেল বদল, দুইবার ট্যাপ = চালু / থামান"),
+            ).forEach { Text(it, fontSize = 15.sp, color = TextSecondary, modifier = Modifier.padding(vertical = 2.dp)) }
+            else listOf(
                 tr("◀ / ▶  (also ▲ / ▼, CH− / CH+)  →  previous / next channel", "◀ / ▶  (▲ / ▼, CH− / CH+ ও)  →  আগের / পরের চ্যানেল"),
                 tr("OK  →  channel list & categories", "OK  →  চ্যানেল তালিকা ও ক্যাটাগরি"),
                 tr("Hold OK (or MENU / INFO)  →  options: favorites, lock, sleep timer, quality, pause/rewind",
