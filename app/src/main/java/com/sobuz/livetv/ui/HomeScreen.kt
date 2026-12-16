@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -150,14 +148,12 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                 }
                 Spacer(Modifier.height(6.dp))
                 Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
                 ) {
-                    PhoneChip(tr("📅 Guide", "📅 গাইড")) { vm.screen = Screen.GUIDE }
-                    PhoneChip(tr("🔍 Search", "🔍 খুঁজুন")) { vm.screen = Screen.SEARCH }
                     PhoneChip(if (I18n.bangla) "EN" else "বাংলা") { vm.updateBangla(!I18n.bangla) }
-                    PhoneChip(tr("⟳ Refresh", "⟳ রিফ্রেশ")) { vm.reload() }
-                    PhoneChip(tr("⚙ Settings", "⚙ সেটিংস")) { vm.screen = Screen.SETTINGS }
+                    Spacer(Modifier.width(8.dp))
+                    PhoneChip("⟳") { vm.reload() }
                 }
             } else Row(verticalAlignment = Alignment.CenterVertically) {
                 AmarLogo(Modifier.height(44.dp))
@@ -245,7 +241,7 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                     contentPadding = PaddingValues(if (phone) 2.dp else 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(if (phone) 10.dp else 20.dp),
                     verticalArrangement = Arrangement.spacedBy(if (phone) 10.dp else 20.dp),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = if (phone) Modifier.weight(1f) else Modifier.fillMaxSize(),
                 ) {
                     itemsIndexed(list, key = { _, ch -> ch.key }) { index, ch ->
                         val nowTitle = vm.epg[ch.url]?.nowAndNext(now)?.first?.title
@@ -264,6 +260,7 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                     }
                 }
             }
+            if (phone) PhoneBottomBar(vm)
         }
 
         val upd = vm.update
@@ -344,5 +341,33 @@ private fun statusText(vm: TvViewModel): String {
 private fun PhoneChip(label: String, onClick: () -> Unit) {
     FocusBox(onClick = onClick, focusedScale = 1.04f) {
         Text(label, Modifier.padding(horizontal = 12.dp, vertical = 6.dp), color = TextPrimary, fontSize = 13.sp)
+    }
+}
+
+/** Phone-only bottom navigation: Guide, Search and Settings. */
+@Composable
+private fun PhoneBottomBar(vm: TvViewModel) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(CardBg)
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        PhoneNavItem("📅", tr("Guide", "গাইড")) { vm.screen = Screen.GUIDE }
+        PhoneNavItem("🔍", tr("Search", "খুঁজুন")) { vm.screen = Screen.SEARCH }
+        PhoneNavItem("⚙", tr("Settings", "সেটিংস")) { vm.screen = Screen.SETTINGS }
+    }
+}
+
+@Composable
+private fun PhoneNavItem(icon: String, label: String, onClick: () -> Unit) {
+    FocusBox(onClick = onClick, focusedScale = 1.04f, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f)) {
+        Column(Modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(icon, fontSize = 18.sp)
+            Text(label, fontSize = 11.sp, color = TextSecondary)
+        }
     }
 }
