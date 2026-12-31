@@ -140,7 +140,7 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
             Modifier
                 .fillMaxSize()
                 .background(Brush.verticalGradient(listOf(Color(0xFF0D2A1D), Bg, Bg)))
-                .padding(horizontal = if (phone) 12.dp else 40.dp, vertical = if (phone) 8.dp else 22.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
             // ---------- top bar ----------
             if (phone) {
@@ -159,25 +159,22 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                     PhoneChip("⟳") { vm.reload() }
                 }
             } else Row(verticalAlignment = Alignment.CenterVertically) {
-                AmarLogo(Modifier.height(44.dp))
-                Spacer(Modifier.width(18.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(tr("Live TV", "লাইভ টিভি"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-                    Text(statusText(vm), fontSize = 13.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                ClockText(fontSize = 18, showDate = true)
-                Spacer(Modifier.width(16.dp))
-                TvButton(tr("📅 Guide", "📅 গাইড")) { vm.screen = Screen.GUIDE }
-                Spacer(Modifier.width(10.dp))
-                TvButton(tr("🔍 Search", "🔍 খুঁজুন")) { vm.screen = Screen.SEARCH }
-                Spacer(Modifier.width(10.dp))
-                TvButton(if (I18n.bangla) "EN" else "বাংলা") { vm.updateBangla(!I18n.bangla) }
-                Spacer(Modifier.width(10.dp))
-                TvButton(tr("⟳ Refresh", "⟳ রিফ্রেশ")) { vm.reload() }
-                Spacer(Modifier.width(10.dp))
-                TvButton(tr("⚙ Settings", "⚙ সেটিংস")) { vm.screen = Screen.SETTINGS }
+                // TV: same look as phone (logo, clock, chips), plus Guide/Search/Settings as remote-friendly chips
+                AmarLogo(Modifier.height(30.dp))
+                Spacer(Modifier.weight(1f))
+                ClockText(fontSize = 14, showDate = false)
+                Spacer(Modifier.width(12.dp))
+                PhoneChip(tr("📅 Guide", "📅 গাইড")) { vm.screen = Screen.GUIDE }
+                Spacer(Modifier.width(8.dp))
+                PhoneChip(tr("🔍 Search", "🔍 খুঁজুন")) { vm.screen = Screen.SEARCH }
+                Spacer(Modifier.width(8.dp))
+                PhoneChip(if (I18n.bangla) "EN" else "বাংলা") { vm.updateBangla(!I18n.bangla) }
+                Spacer(Modifier.width(8.dp))
+                PhoneChip("⟳") { vm.reload() }
+                Spacer(Modifier.width(8.dp))
+                PhoneChip(tr("⚙ Settings", "⚙ সেটিংস")) { vm.screen = Screen.SETTINGS }
             }
-            Spacer(Modifier.height(if (phone) 6.dp else 14.dp))
+            Spacer(Modifier.height(6.dp))
 
             // ---------- featured row (phones, "All" tab only) ----------
             if (phone && vm.homeCategory == Category.ALL && list.isNotEmpty()) {
@@ -227,8 +224,8 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
 
             // ---------- category tabs ----------
             LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(if (phone) 8.dp else 12.dp),
-                contentPadding = PaddingValues(vertical = if (phone) 2.dp else 8.dp, horizontal = if (phone) 0.dp else 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = 2.dp, horizontal = 0.dp),
             ) {
                 items(Category.entries, key = { it.name }) { cat ->
                     val sel = cat == vm.homeCategory
@@ -241,12 +238,12 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                         modifier = if (sel) Modifier.focusRequester(tabRequester) else Modifier,
                     ) { focused ->
                         Row(
-                            Modifier.padding(horizontal = if (phone) 12.dp else 18.dp, vertical = if (phone) 6.dp else 9.dp),
+                            Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (vm.pinSet && cat.name in vm.lockedCategories) Text("🔒 ", fontSize = 13.sp)
                             Text(
-                                cat.title, fontSize = if (phone) 14.sp else 16.sp,
+                                cat.title, fontSize = 14.sp,
                                 fontWeight = if (sel || focused) FontWeight.Bold else FontWeight.Normal,
                                 color = if (sel || focused) TextPrimary else TextSecondary,
                             )
@@ -285,12 +282,12 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
             } else {
                 val isFav = vm.homeCategory == Category.FAVORITES
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = if (phone) 112.dp else 170.dp),
+                    columns = GridCells.Adaptive(minSize = 112.dp),
                     state = gridState,
-                    contentPadding = PaddingValues(if (phone) 2.dp else 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(if (phone) 10.dp else 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (phone) 10.dp else 20.dp),
-                    modifier = if (phone) Modifier.weight(1f) else Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f),
                 ) {
                     itemsIndexed(list, key = { _, ch -> ch.key }) { index, ch ->
                         val nowTitle = vm.epg[ch.url]?.nowAndNext(now)?.first?.title
