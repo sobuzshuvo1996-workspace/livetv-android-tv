@@ -21,7 +21,7 @@ class Prefs(context: Context) {
     private fun putLines(key: String, v: Collection<String>) = sp.edit().putString(key, v.joinToString("\n")).apply()
 
     var playlistUrls: String
-        get() = sp.getString("playlist_url", DEFAULT_PLAYLISTS) ?: DEFAULT_PLAYLISTS
+        get() = sp.getString("playlist_url", defaultPlaylists()) ?: defaultPlaylists()
         set(v) = sp.edit().putString("playlist_url", v.trim()).apply()
 
     /** Extra playlists (e.g. from your ISP) loaded in addition to the main link. */
@@ -187,6 +187,18 @@ class Prefs(context: Context) {
         /** Loaded automatically on first start (Bangladesh + India free-to-air lists from iptv-org). */
         const val DEFAULT_PLAYLISTS =
             "https://iptv-org.github.io/iptv/countries/bd.m3u https://iptv-org.github.io/iptv/countries/in.m3u"
+
+        /** Extra free Bangla/Indian lists added by default on Android TV boxes only. */
+        val TV_EXTRA_PLAYLISTS = listOf(
+            "https://raw.githubusercontent.com/Shadmanislam/bdiptv/master/BD%20IPTV.m3u",
+            "https://raw.githubusercontent.com/saeidrahmanbd/BDIX-IPTV/main/IPTV-Playlist.m3u",
+            "https://github.com/abusaeeidx/Mrgify-BDIX-IPTV/raw/main/playlist.m3u",
+        )
+
+        /** Default playlist list for this build: TV boxes get the extra lists too. */
+        fun defaultPlaylists(): String =
+            if (com.sobuz.livetv.BuildConfig.IS_TV) (listOf(DEFAULT_PLAYLISTS) + TV_EXTRA_PLAYLISTS).joinToString(" ")
+            else DEFAULT_PLAYLISTS
 
         /** Free XMLTV guides tried in addition to any guide link inside the playlist. */
         val DEFAULT_EPG = listOf(
