@@ -1,5 +1,9 @@
 package com.sobuz.livetv.ui
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import android.media.MediaPlayer
@@ -86,6 +90,10 @@ object Brand {
  * Draws the logo. Animation parameters (0..1) let the intro build it piece by piece;
  * all default to the finished logo.
  */
+/**
+ * New logo: a rounded badge with three flowing waves (symbol of live signal) and the
+ * "AMAR / LIVE TV" wordmark. Sized by height.
+ */
 @Composable
 fun AmarLogo(
     modifier: Modifier = Modifier,
@@ -97,14 +105,52 @@ fun AmarLogo(
     arrowScale: Float = 1f,
     shine: Float = -1f,
 ) {
-    Canvas(modifier.aspectRatio(Brand.W / Brand.H)) {
-        val s = size.width / Brand.W
-        withTransform({
-            scale(s, s, pivot = Offset.Zero)
-            translate(-Brand.X0, -Brand.Y0)
-        }) {
-            drawLogo(amarAlpha, amarRise, tvScale, tvAlpha, swoosh, arrowScale, shine)
+    BoxWithConstraints(modifier) {
+        val h = maxHeight
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            WaveBadge(Modifier.size(h))
+            Spacer(Modifier.width(h * 0.24f))
+            Column {
+                Text(
+                    "AMAR",
+                    color = TextPrimary.copy(alpha = amarAlpha.coerceIn(0f, 1f)),
+                    fontSize = (h.value * 0.40f).sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (h.value * 0.02f).sp,
+                    lineHeight = (h.value * 0.42f).sp,
+                )
+                Text(
+                    "LIVE TV",
+                    color = Accent.copy(alpha = amarAlpha.coerceIn(0f, 1f)),
+                    fontSize = (h.value * 0.22f).sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (h.value * 0.05f).sp,
+                    lineHeight = (h.value * 0.24f).sp,
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun WaveBadge(modifier: Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        drawRoundRect(
+            brush = Brush.linearGradient(listOf(Color(0xFF2BE08F), Color(0xFF0B7A4E)), start = Offset.Zero, end = Offset(w, h)),
+            cornerRadius = CornerRadius(w * 0.28f, w * 0.28f),
+        )
+        fun wave(yc: Float, amp: Float, dx: Float): Path = Path().apply {
+            moveTo(w * (0.18f + dx), yc)
+            quadraticBezierTo(w * (0.30f + dx), yc - amp, w * (0.42f + dx), yc)
+            quadraticBezierTo(w * (0.54f + dx), yc + amp, w * (0.66f + dx), yc)
+            quadraticBezierTo(w * (0.78f + dx), yc - amp, w * (0.90f + dx), yc)
+        }
+        val stroke = Stroke(width = h * 0.075f, cap = StrokeCap.Round)
+        drawPath(wave(h * 0.36f, h * 0.10f, 0f), Color.White.copy(alpha = 0.55f), style = stroke)
+        drawPath(wave(h * 0.52f, h * 0.10f, 0f), Color.White, style = stroke)
+        drawPath(wave(h * 0.68f, h * 0.10f, 0f), Color.White.copy(alpha = 0.55f), style = stroke)
     }
 }
 
