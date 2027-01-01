@@ -150,7 +150,7 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                 } else false
             }
     ) {
-        Row(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF5A1634), Bg, Bg)))) {
+        Row(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0D2A1D), Bg, Bg)))) {
         if (com.sobuz.livetv.BuildConfig.IS_TV) SideRail(vm)
         Column(
             Modifier
@@ -193,7 +193,7 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                             shape = RoundedCornerShape(22.dp),
                             modifier = Modifier.width(288.dp).height(168.dp),
                         ) { _ ->
-                            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF4A1E3E), CardBg)))) {
+                            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF173A2C), CardBg)))) {
                                 ChannelLogo(
                                     ch.name, ch.logo, 40.dp,
                                     Modifier.align(Alignment.Center).width(150.dp).height(56.dp),
@@ -363,7 +363,7 @@ private fun UpdateDialog(vm: TvViewModel, name: String) {
 @Composable
 private fun Splash() {
     Box(
-        Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0xFF4A1E3E), Bg))),
+        Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0xFF0E3A27), Bg))),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -476,7 +476,7 @@ private fun TvHome(vm: TvViewModel) {
     val rows = remember(vm.visibleChannels, vm.favorites, vm.recent) {
         rowCats.map { it to vm.channelsFor(it).take(15) }.filter { it.second.isNotEmpty() }
     }
-    Row(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF3A1028), Bg)))) {
+    Row(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0D2A1D), Bg)))) {
         TvSideMenu(vm)
         Column(Modifier.weight(1f).fillMaxSize().padding(start = 24.dp, end = 32.dp, top = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -517,7 +517,7 @@ private fun TvSideMenu(vm: TvViewModel) {
         Modifier
             .width(210.dp)
             .fillMaxHeight()
-            .background(Color(0xFF12060F))
+            .background(Color(0xFF0A0E1C))
             .padding(vertical = 18.dp, horizontal = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
