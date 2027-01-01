@@ -102,11 +102,11 @@ fun FocusBox(
         else -> CardBg
     }
     var m = modifier.graphicsLayer { scaleX = scale; scaleY = scale }
-    if (focused && !lite) m = m.shadow(18.dp, shape, ambientColor = Accent, spotColor = Accent)
+    if (focused && !lite) m = m.shadow(14.dp, shape, ambientColor = Color.White, spotColor = Color.White)
     m = m.clip(shape).background(bg)
     m = when {
-        focused -> m.border(3.dp, Accent, shape)
-        selected -> m.border(1.5.dp, Accent.copy(alpha = 0.55f), shape)
+        focused -> m.border(2.dp, TextPrimary.copy(alpha = 0.85f), shape)
+        selected -> m.border(1.dp, TextSecondary.copy(alpha = 0.45f), shape)
         else -> m
     }
     Box(
