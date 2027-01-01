@@ -465,7 +465,7 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
             LaunchedEffect(Unit) { while (secs > 0) { delay(1000); secs-- } }
             Box(Modifier.fillMaxSize().background(Color(0xB3000000)), contentAlignment = Alignment.Center) {
                 Column(
-                    Modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xFF0E2018)).padding(30.dp),
+                    Modifier.clip(RoundedCornerShape(20.dp)).background(CardBg).padding(30.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(tr("Are you still watching?", "আপনি কি এখনো দেখছেন?"), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -581,7 +581,7 @@ private fun EpgLine(now: Programme?, next: Programme?) {
             Text(now.title, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false))
             Spacer(Modifier.width(10.dp))
-            Box(Modifier.width(80.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF244232))) {
+            Box(Modifier.width(80.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF4A2A40))) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(Accent))
             }
             Spacer(Modifier.width(16.dp))

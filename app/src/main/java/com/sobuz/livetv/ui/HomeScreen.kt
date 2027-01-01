@@ -1,5 +1,13 @@
 package com.sobuz.livetv.ui
 
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.ui.graphics.vector.ImageVector
 import android.app.Activity
 import android.os.SystemClock
 import android.widget.Toast
@@ -183,7 +191,7 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                             shape = RoundedCornerShape(22.dp),
                             modifier = Modifier.width(288.dp).height(168.dp),
                         ) { _ ->
-                            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF173A2C), CardBg)))) {
+                            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF4A1E3E), CardBg)))) {
                                 ChannelLogo(
                                     ch.name, ch.logo, 40.dp,
                                     Modifier.align(Alignment.Center).width(150.dp).height(56.dp),
@@ -322,7 +330,7 @@ private fun UpdateDialog(vm: TvViewModel, name: String) {
             Modifier
                 .widthIn(max = 560.dp)
                 .clip(RoundedCornerShape(20.dp))
-                .background(Color(0xFF0E2018))
+                .background(CardBg)
                 .padding(28.dp),
         ) {
             Text(tr("Update available", "নতুন আপডেট এসেছে"), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -350,7 +358,7 @@ private fun UpdateDialog(vm: TvViewModel, name: String) {
 @Composable
 private fun Splash() {
     Box(
-        Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0xFF0E3A27), Bg))),
+        Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0xFF4A1E3E), Bg))),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -400,19 +408,19 @@ private fun PhoneBottomBar(vm: TvViewModel) {
             .padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
-        PhoneNavItem("🏠", tr("Home", "হোম"), Modifier.weight(1f), true) { vm.screen = Screen.HOME }
-        PhoneNavItem("📅", tr("Guide", "গাইড"), Modifier.weight(1f), false) { vm.screen = Screen.GUIDE }
-        PhoneNavItem("🔍", tr("Search", "খুঁজুন"), Modifier.weight(1f), false) { vm.screen = Screen.SEARCH }
-        PhoneNavItem("★", tr("Favorites", "প্রিয়"), Modifier.weight(1f), false) { vm.homeCategory = Category.FAVORITES }
-        PhoneNavItem("⚙", tr("Settings", "সেটিংস"), Modifier.weight(1f), false) { vm.screen = Screen.SETTINGS }
+        PhoneNavItem(Icons.Filled.Home, tr("Home", "হোম"), Modifier.weight(1f), true) { vm.screen = Screen.HOME }
+        PhoneNavItem(Icons.Filled.List, tr("Guide", "গাইড"), Modifier.weight(1f), false) { vm.screen = Screen.GUIDE }
+        PhoneNavItem(Icons.Filled.Search, tr("Search", "খুঁজুন"), Modifier.weight(1f), false) { vm.screen = Screen.SEARCH }
+        PhoneNavItem(Icons.Filled.Star, tr("Favorites", "প্রিয়"), Modifier.weight(1f), false) { vm.homeCategory = Category.FAVORITES }
+        PhoneNavItem(Icons.Filled.Settings, tr("Settings", "সেটিংস"), Modifier.weight(1f), false) { vm.screen = Screen.SETTINGS }
     }
 }
 
 @Composable
-private fun PhoneNavItem(icon: String, label: String, modifier: Modifier, selected: Boolean, onClick: () -> Unit) {
+private fun PhoneNavItem(icon: ImageVector, label: String, modifier: Modifier, selected: Boolean, onClick: () -> Unit) {
     FocusBox(onClick = onClick, focusedScale = 1.04f, selected = selected, shape = RoundedCornerShape(14.dp), modifier = modifier) {
         Column(Modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(icon, fontSize = 18.sp)
+            Icon(icon, contentDescription = null, tint = if (selected) Accent else TextSecondary, modifier = Modifier.size(22.dp))
             Text(label, fontSize = 11.sp, color = if (selected) TextPrimary else TextSecondary)
         }
     }
@@ -432,22 +440,22 @@ private fun SideRail(vm: TvViewModel) {
         verticalArrangement = Arrangement.SpaceEvenly,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        RailItem("🏠", tr("Home", "হোম"), true) { vm.screen = Screen.HOME }
-        RailItem("📅", tr("Guide", "গাইড"), false) { vm.screen = Screen.GUIDE }
-        RailItem("🔍", tr("Search", "খুঁজুন"), false) { vm.screen = Screen.SEARCH }
-        RailItem("★", tr("Favorites", "প্রিয়"), false) { vm.homeCategory = Category.FAVORITES }
-        RailItem("⚙", tr("Settings", "সেটিংস"), false) { vm.screen = Screen.SETTINGS }
+        RailItem(Icons.Filled.Home, tr("Home", "হোম"), true) { vm.screen = Screen.HOME }
+        RailItem(Icons.Filled.List, tr("Guide", "গাইড"), false) { vm.screen = Screen.GUIDE }
+        RailItem(Icons.Filled.Search, tr("Search", "খুঁজুন"), false) { vm.screen = Screen.SEARCH }
+        RailItem(Icons.Filled.Star, tr("Favorites", "প্রিয়"), false) { vm.homeCategory = Category.FAVORITES }
+        RailItem(Icons.Filled.Settings, tr("Settings", "সেটিংস"), false) { vm.screen = Screen.SETTINGS }
     }
 }
 
 @Composable
-private fun RailItem(icon: String, label: String, selected: Boolean, onClick: () -> Unit) {
+private fun RailItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
     FocusBox(onClick = onClick, focusedScale = 1.08f, selected = selected, shape = RoundedCornerShape(16.dp)) {
         Column(
             Modifier.width(60.dp).padding(vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(icon, fontSize = 20.sp)
+            Icon(icon, contentDescription = null, tint = if (selected) Accent else TextSecondary, modifier = Modifier.size(24.dp))
             Text(label, fontSize = 10.sp, maxLines = 1, color = if (selected) TextPrimary else TextSecondary)
         }
     }
@@ -463,7 +471,7 @@ private fun TvHome(vm: TvViewModel) {
     val rows = remember(vm.visibleChannels, vm.favorites, vm.recent) {
         rowCats.map { it to vm.channelsFor(it).take(15) }.filter { it.second.isNotEmpty() }
     }
-    Row(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B1A3A), Color(0xFF07080F))))) {
+    Row(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF3A1028), Bg)))) {
         TvSideMenu(vm)
         Column(Modifier.weight(1f).fillMaxSize().padding(start = 24.dp, end = 32.dp, top = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -504,22 +512,22 @@ private fun TvSideMenu(vm: TvViewModel) {
         Modifier
             .width(210.dp)
             .fillMaxHeight()
-            .background(Color(0xFF0A0E1C))
+            .background(Color(0xFF12060F))
             .padding(vertical = 18.dp, horizontal = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         AmarLogo(Modifier.height(64.dp))
         Spacer(Modifier.height(24.dp))
-        TvMenuItem("🏠", tr("Home", "হোম"), true) { vm.screen = Screen.HOME; vm.homeCategory = Category.ALL }
-        TvMenuItem("★", tr("Favorites", "প্রিয়"), false) { vm.screen = Screen.HOME; vm.homeCategory = Category.FAVORITES }
-        TvMenuItem("📅", tr("Guide", "গাইড"), false) { vm.screen = Screen.GUIDE }
-        TvMenuItem("🔍", tr("Search", "খুঁজুন"), false) { vm.screen = Screen.SEARCH }
-        TvMenuItem("⚙", tr("Settings", "সেটিংস"), false) { vm.screen = Screen.SETTINGS }
+        TvMenuItem(Icons.Filled.Home, tr("Home", "হোম"), true) { vm.screen = Screen.HOME; vm.homeCategory = Category.ALL }
+        TvMenuItem(Icons.Filled.Star, tr("Favorites", "প্রিয়"), false) { vm.screen = Screen.HOME; vm.homeCategory = Category.FAVORITES }
+        TvMenuItem(Icons.Filled.List, tr("Guide", "গাইড"), false) { vm.screen = Screen.GUIDE }
+        TvMenuItem(Icons.Filled.Search, tr("Search", "খুঁজুন"), false) { vm.screen = Screen.SEARCH }
+        TvMenuItem(Icons.Filled.Settings, tr("Settings", "সেটিংস"), false) { vm.screen = Screen.SETTINGS }
     }
 }
 
 @Composable
-private fun TvMenuItem(icon: String, label: String, selected: Boolean, onClick: () -> Unit) {
+private fun TvMenuItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
     FocusBox(
         onClick = onClick,
         focusedScale = 1.04f,
@@ -531,7 +539,7 @@ private fun TvMenuItem(icon: String, label: String, selected: Boolean, onClick: 
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(icon, fontSize = 18.sp)
+            Icon(icon, contentDescription = null, tint = if (selected) Accent else TextSecondary, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(14.dp))
             Text(
                 label, fontSize = 17.sp,
@@ -545,7 +553,7 @@ private fun TvMenuItem(icon: String, label: String, selected: Boolean, onClick: 
 @Composable
 private fun TvRowSection(title: String, list: List<Channel>, onOpen: (Channel) -> Unit) {
     Column {
-        Text(title.uppercase(), color = Gold, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(title.uppercase(), color = Accent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(end = 8.dp)) {
             items(list, key = { it.key }) { ch ->

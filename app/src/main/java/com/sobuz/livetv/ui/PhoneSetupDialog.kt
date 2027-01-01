@@ -99,7 +99,7 @@ fun PhoneSetupDialog(vm: TvViewModel, onClose: () -> Unit) {
 
     Box(Modifier.fillMaxSize().background(Color(0xE6000000)), contentAlignment = Alignment.Center) {
         Row(
-            Modifier.widthIn(max = 980.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF0E2018)).padding(30.dp),
+            Modifier.widthIn(max = 980.dp).clip(RoundedCornerShape(22.dp)).background(CardBg).padding(30.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(280.dp).clip(RoundedCornerShape(14.dp)).background(Color.White).padding(10.dp), contentAlignment = Alignment.Center) {
