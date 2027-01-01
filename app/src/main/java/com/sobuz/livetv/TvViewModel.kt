@@ -72,6 +72,7 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     var epgExtra by mutableStateOf(prefs.epgExtra); private set
     var playlistUrls by mutableStateOf(prefs.playlistUrls); private set
     var extraPlaylists by mutableStateOf(prefs.extraPlaylists); private set
+    var entertainmentUrl by mutableStateOf(prefs.entertainmentUrl); private set
     var evenVolume by mutableStateOf(prefs.evenVolume); private set
     var nightMode by mutableStateOf(prefs.nightMode); private set
     var stillWatchingHours by mutableIntStateOf(prefs.stillWatchingHours); private set
@@ -213,7 +214,7 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun channelsFor(cat: Category): List<Channel> = when (cat) {
-        Category.ALL -> visibleChannels
+        Category.ALL -> visibleChannels.filter { !it.isEntertainment }
         Category.FAVORITES -> favorites.mapNotNull { byUrl[it] }
         Category.RECENT -> recent.mapNotNull { byUrl[it] }.filter { it.url !in hidden }
         else -> visibleChannels.filter { cat in it.categories }
@@ -333,6 +334,7 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
         reload()
     }
 
+    fun saveEntertainment(url: String) { prefs.entertainmentUrl = url; entertainmentUrl = prefs.entertainmentUrl; reload() }
     fun setPlaylist(urls: String) { prefs.playlistUrls = urls; playlistUrls = prefs.playlistUrls; reload() }
     fun updateQuality(q: Quality) { quality = q; prefs.quality = q }
     fun updateAspect(a: Aspect) { aspect = a; prefs.aspect = a }

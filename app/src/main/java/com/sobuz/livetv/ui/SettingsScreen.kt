@@ -275,6 +275,21 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
                 }
             }
 
+            var entLink by remember { mutableStateOf(vm.entertainmentUrl) }
+            Section(tr("Entertainment (movies & TV series)", "বিনোদন (মুভি ও টিভি সিরিজ)"),
+                tr("Paste your ISP's movie/series M3U link here. Its items appear only in the Movies and TV Series sections, never in the live channel lists.",
+                    "এখানে আপনার ISP-র মুভি/সিরিজের M3U লিংক দিন। এর আইটেমগুলো শুধু মুভি ও টিভি সিরিজ সেকশনে আসবে, লাইভ চ্যানেল তালিকায় নয়।"))
+            field(entLink, { entLink = it }, "http://iptv.your-isp.net/movies.m3u") { }
+            Spacer(Modifier.height(12.dp))
+            ChipRow {
+                TvButton(tr(" Save & Reload", " সেভ ও রিলোড")) { vm.saveEntertainment(entLink.trim()); back() }
+                if (vm.entertainmentUrl.isNotBlank()) TvButton(tr("Remove", "মুছুন")) {
+                    entLink = ""
+                    vm.saveEntertainment("")
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+
             Section(tr("My ISP / extra playlist", "আমার ISP / অতিরিক্ত প্লেলিস্ট"),
                 tr("Many ISPs in Bangladesh give customers a free IPTV (M3U) link with 50-100+ local channels that play fast over BDIX. Paste up to 4 links here, one per line - they are added on top of the main list.",
                     "বাংলাদেশের অনেক ISP গ্রাহকদের ফ্রি IPTV (M3U) লিংক দেয় — ৫০–১০০+ দেশি চ্যানেল, BDIX-এ দ্রুত চলে। ৪টি পর্যন্ত লিংক এখানে দিন, প্রতি লাইনে একটি — মূল তালিকার সাথে যোগ হবে।"))

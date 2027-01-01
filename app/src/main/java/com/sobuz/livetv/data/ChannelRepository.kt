@@ -15,10 +15,12 @@ class ChannelRepository(private val context: Context, private val prefs: Prefs) 
 
     data class LoadResult(val channels: List<Channel>, val source: Source, val error: String?, val epgUrls: List<String> = emptyList())
 
+    private val seriesPattern = Regex("""(?i)\bS\d{1,2}\s*E\d{1,3}\b|\bseason\b|\bepisode\b|\bseries\b|\bep\.?\s?\d+\b|সিরিজ|নাটক|পর্ব""")
+
     private val cacheFile get() = File(context.filesDir, "playlist_cache.txt")
 
     fun urlList(): List<String> =
-        (prefs.extraPlaylists + " " + prefs.playlistUrls).split('\n', ' ', ';', '\t')
+        (prefs.extraPlaylists + " " + prefs.playlistUrls + " " + prefs.entertainmentUrl).split('\n', ' ', ';', '\t')
             .map { it.trim() }.filter { it.startsWith("http", true) }.distinct()
 
     suspend fun load(): LoadResult = withContext(Dispatchers.IO) {
@@ -78,12 +80,15 @@ class ChannelRepository(private val context: Context, private val prefs: Prefs) 
         val idToKey = HashMap<String, String>()
         val seenUrls = HashSet<String>()
         val epg = LinkedHashSet<String>()
+        val entLinks = HashSet<String>()  // stream urls that came from the entertainment link
+        val entPlaylist = prefs.entertainmentUrl.trim()
         for ((url, text) in sources) {
             val hint = PlaylistParser.countryHintFor(url)
             val parsed = PlaylistParser.parse(text)
             epg += parsed.epgUrls
             for (r in parsed.raws) {
                 if (!seenUrls.add(r.url)) continue
+                if (entPlaylist.isNotEmpty() && url == entPlaylist) entLinks += r.url
                 // Same tvg-id = same channel, even if the name differs; otherwise match by cleaned name.
                 val id = r.tvgId.lowercase().substringBefore('@').trim()
                 val nameKey = channelNameKey(r.name).ifEmpty { r.url }
@@ -102,9 +107,13 @@ class ChannelRepository(private val context: Context, private val prefs: Prefs) 
                     ?: LogoFallback.find(context, list.firstOrNull { it.first.tvgId.isNotBlank() }?.first?.tvgId ?: "", first.name),
                 group = first.group,
                 tvgId = list.firstOrNull { it.first.tvgId.isNotBlank() }?.first?.tvgId ?: "",
-                categories = Categorizer.categorize(
+                categories = if (list[0].first.url in entLinks) {
+                    // Entertainment link: everything is a movie or a series, never a live channel.
+                    setOf(if (seriesPattern.containsMatchIn(first.name + " " + first.group)) Category.SERIES else Category.MOVIES)
+                } else Categorizer.categorize(
                     first.name, list.joinToString(";") { it.first.group }, first.country, first.tvgId, list[0].second,
                 ),
+                isEntertainment = list[0].first.url in entLinks,
             )
         }
         return channels to epg.toList()
