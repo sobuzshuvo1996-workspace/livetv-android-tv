@@ -15,12 +15,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -124,7 +124,6 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
         runCatching { tabRequester.requestFocus() }
     }
 
-    val phone = LocalConfiguration.current.screenWidthDp < 600
     Box(
         Modifier
             .fillMaxSize()
@@ -136,20 +135,25 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                 } else false
             }
     ) {
+        Row(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF5A1634), Bg, Bg)))) {
+        SideRail(vm)
         Column(
             Modifier
+                .weight(1f)
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xFF0D2A1D), Bg, Bg)))
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
             // ---------- top bar ----------
-            if (phone) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AmarLogo(Modifier.height(30.dp))
-                    Spacer(Modifier.weight(1f))
-                    ClockText(fontSize = 14, showDate = false)
-                }
-                Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AmarLogo(Modifier.height(32.dp))
+                Spacer(Modifier.weight(1f))
+                ClockText(fontSize = 14, showDate = false)
+                Spacer(Modifier.width(10.dp))
+                PhoneChip(if (I18n.bangla) "EN" else "বাংলা") { vm.updateBangla(!I18n.bangla) }
+                Spacer(Modifier.width(8.dp))
+                PhoneChip("⟳") { vm.reload() }
+            }
+            Spacer(Modifier.height(10.dp))
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
@@ -177,7 +181,7 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
             Spacer(Modifier.height(6.dp))
 
             // ---------- featured row (phones, "All" tab only) ----------
-            if (phone && vm.homeCategory == Category.ALL && list.isNotEmpty()) {
+            if (vm.homeCategory == Category.ALL && list.isNotEmpty()) {
                 Text(
                     tr("Featured", "বিশেষ চ্যানেল"),
                     fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary,
@@ -187,7 +191,7 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                 val pagerState = rememberPagerState { featured.size }
                 HorizontalPager(
                     state = pagerState,
-                    pageSize = PageSize.Fixed(220.dp),
+                    pageSize = PageSize.Fixed(288.dp),
                     pageSpacing = 10.dp,
                     contentPadding = PaddingValues(horizontal = 2.dp),
                     modifier = Modifier.padding(bottom = 10.dp),
@@ -197,8 +201,8 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                         FocusBox(
                             onClick = { vm.open(vm.homeCategory, ch) },
                             focusedScale = 1.03f,
-                            shape = RoundedCornerShape(18.dp),
-                            modifier = Modifier.width(220.dp).height(124.dp),
+                            shape = RoundedCornerShape(22.dp),
+                            modifier = Modifier.width(288.dp).height(168.dp),
                         ) { _ ->
                             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF173A2C), CardBg)))) {
                                 ChannelLogo(
@@ -218,6 +222,20 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                                 )
                             }
                         }
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    repeat(featured.size) { i ->
+                        val on = i == pagerState.currentPage
+                        Box(
+                            Modifier.padding(horizontal = 3.dp).height(6.dp)
+                                .width(if (on) 18.dp else 6.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(if (on) Accent else TextSecondary.copy(alpha = 0.4f)),
+                        )
                     }
                 }
             }
@@ -306,7 +324,7 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                     }
                 }
             }
-            if (phone) PhoneBottomBar(vm)
+        }
         }
 
         val upd = vm.update
@@ -390,30 +408,37 @@ private fun PhoneChip(label: String, onClick: () -> Unit) {
     }
 }
 
-/** Phone-only bottom navigation: Guide, Search and Settings. */
+/** Side navigation rail (Home, Guide, Search, Favorites, Settings) for phone and TV. */
 @Composable
-private fun PhoneBottomBar(vm: TvViewModel) {
-    Row(
+private fun SideRail(vm: TvViewModel) {
+    Column(
         Modifier
-            .fillMaxWidth()
-            .padding(top = 6.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(CardBg)
-            .padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+            .fillMaxHeight()
+            .padding(start = 10.dp, top = 10.dp, bottom = 10.dp, end = 4.dp)
+            .width(72.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color(0x66000000))
+            .padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.SpaceEvenly,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        PhoneNavItem("📅", tr("Guide", "গাইড"), Modifier.weight(1f)) { vm.screen = Screen.GUIDE }
-        PhoneNavItem("🔍", tr("Search", "খুঁজুন"), Modifier.weight(1f)) { vm.screen = Screen.SEARCH }
-        PhoneNavItem("⚙", tr("Settings", "সেটিংস"), Modifier.weight(1f)) { vm.screen = Screen.SETTINGS }
+        RailItem("🏠", tr("Home", "হোম"), true) { vm.screen = Screen.HOME }
+        RailItem("📅", tr("Guide", "গাইড"), false) { vm.screen = Screen.GUIDE }
+        RailItem("🔍", tr("Search", "খুঁজুন"), false) { vm.screen = Screen.SEARCH }
+        RailItem("★", tr("Favorites", "প্রিয়"), false) { vm.homeCategory = Category.FAVORITES }
+        RailItem("⚙", tr("Settings", "সেটিংস"), false) { vm.screen = Screen.SETTINGS }
     }
 }
 
 @Composable
-private fun PhoneNavItem(icon: String, label: String, modifier: Modifier, onClick: () -> Unit) {
-    FocusBox(onClick = onClick, focusedScale = 1.04f, shape = RoundedCornerShape(14.dp), modifier = modifier) {
-        Column(Modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(icon, fontSize = 18.sp)
-            Text(label, fontSize = 11.sp, color = TextSecondary)
+private fun RailItem(icon: String, label: String, selected: Boolean, onClick: () -> Unit) {
+    FocusBox(onClick = onClick, focusedScale = 1.08f, selected = selected, shape = RoundedCornerShape(16.dp)) {
+        Column(
+            Modifier.width(60.dp).padding(vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(icon, fontSize = 20.sp)
+            Text(label, fontSize = 10.sp, maxLines = 1, color = if (selected) TextPrimary else TextSecondary)
         }
     }
 }
