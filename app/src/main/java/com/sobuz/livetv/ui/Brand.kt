@@ -4,7 +4,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import com.sobuz.livetv.R
 import androidx.compose.foundation.shape.RoundedCornerShape
 import android.media.MediaPlayer
 import androidx.compose.animation.core.Animatable
