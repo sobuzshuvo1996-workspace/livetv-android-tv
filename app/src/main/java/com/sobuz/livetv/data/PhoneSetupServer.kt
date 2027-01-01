@@ -21,13 +21,13 @@ import kotlin.random.Random
 class PhoneSetupServer(
     private val current: () -> Map<String, String>,
     private val backupJson: () -> String,
-    private val onSave: (main: String, extra: String, epg: String) -> Unit,
+    private val onSave: (main: String, extra: String, epg: String, ent: String) -> Unit,
     private val onRestore: (json: String) -> Boolean,
 ) {
     private val main = Handler(Looper.getMainLooper())
     private var socket: ServerSocket? = null
     @Volatile private var running = false
-    val key: String = (1000 + Random.nextInt(9000)).toString()
+    val key: String,
     var port = 0; private set
 
     fun start(): String? {
@@ -92,8 +92,8 @@ class PhoneSetupServer(
                 "Content-Disposition: attachment; filename=\"amar-live-tv-backup.json\"\r\n",
             )
             method == "POST" && path == "/save" -> {
-                val m = form["main"].orEmpty(); val e = form["extra"].orEmpty(); val g = form["epg"].orEmpty()
-                main.post { onSave(m, e, g) }
+                val m = form["main"].orEmpty(); val e = form["extra"].orEmpty(); val g = form["epg"].orEmpty(); val en = form["ent"].orEmpty()
+                main.post { onSave(m, e, g, en) }
                 send("200 OK", "text/html; charset=utf-8", page(current(), "Saved! The TV is reloading the channels. / সেভ হয়েছে! টিভিতে চ্যানেল রিলোড হচ্ছে।"))
             }
             method == "POST" && path == "/restore" -> {
@@ -136,6 +136,8 @@ ${if (msg != null) "<div class=\"msg\">${esc(msg)}</div>" else ""}
 <textarea name="extra">${esc(v["extra"].orEmpty())}</textarea>
 <label>Extra TV guide (XMLTV) / টিভি গাইড</label><small>Optional</small>
 <input type="text" name="epg" value="${esc(v["epg"].orEmpty())}">
+<label>Movies &amp; TV series / মুভি ও টিভি সিরিজ</label><small>Your ISP movie/series M3U link. Shows only in the Movies and TV Series sections.</small>
+<input type="text" name="ent" value="${esc(v["ent"].orEmpty())}">
 <button type="submit">Save to TV / টিভিতে সেভ</button>
 </form>
 <div class="card"><label>Backup / ব্যাকআপ</label><small>Favorites, locks, settings – everything in one file.</small>

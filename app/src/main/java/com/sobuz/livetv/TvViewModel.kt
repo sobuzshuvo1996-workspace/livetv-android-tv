@@ -441,12 +441,14 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---- phone setup / backup ----
-    fun savedLinks(): Map<String, String> = mapOf("main" to prefs.playlistUrls, "extra" to prefs.extraPlaylists, "epg" to prefs.epgExtra)
+    fun savedLinks(): Map<String, String> = mapOf("main" to prefs.playlistUrls, "extra" to prefs.extraPlaylists, "epg" to prefs.epgExtra, "ent" to prefs.entertainmentUrl)
 
-    fun saveFromPhone(main: String, extra: String, epg: String) {
+    fun saveFromPhone(main: String, extra: String, epg: String, ent: String) {
         prefs.playlistUrls = main
         prefs.extraPlaylists = extra
         prefs.epgExtra = epg
+        prefs.entertainmentUrl = ent.trim()
+        entertainmentUrl = prefs.entertainmentUrl
         playlistUrls = prefs.playlistUrls
         extraPlaylists = prefs.extraPlaylists
         epgExtra = prefs.epgExtra

@@ -74,11 +74,13 @@ fun PhoneSetupDialog(vm: TvViewModel, onClose: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
     val server = remember {
         PhoneSetupServer(
+            key = vm.prefs.setupKey,
             current = { vm.savedLinks() },
             backupJson = { vm.prefs.exportJson() },
-            onSave = { m, e, g ->
-                vm.saveFromPhone(m, e, g)
-                Toast.makeText(context, tr("Links received from phone ", "ফোন থেকে লিংক এসেছে "), Toast.LENGTH_LONG).show()
+            onSave = { m, e, g, en ->
+                vm.saveFromPhone(m, e, g, en)
+                val n = listOf(m, e).sumOf { t -> t.split('\n', ' ').count { it.startsWith("http", true) } }
+                Toast.makeText(context, tr("Links received from phone: $n playlist link(s), entertainment ${if (en.isNotBlank()) "set" else "empty"}", "ফোন থেকে লিংক এসেছে: $nটি প্লেলিস্ট, বিনোদন ${if (en.isNotBlank()) "সেট হয়েছে" else "খালি"}"), Toast.LENGTH_LONG).show()
             },
             onRestore = { json ->
                 val ok = vm.prefs.importJson(json)

@@ -24,6 +24,11 @@ class Prefs(context: Context) {
         get() = sp.getString("playlist_url", defaultPlaylists()) ?: defaultPlaylists()
         set(v) = sp.edit().putString("playlist_url", v.trim()).apply()
 
+    /** Key for the phone setup page. Stays the same, so a saved QR / bookmark keeps working. */
+    val setupKey: String
+        get() = sp.getString("setup_key", null) ?: (1000 + kotlin.random.Random.nextInt(9000)).toString()
+            .also { sp.edit().putString("setup_key", it).apply() }
+
     /** Entertainment link (your ISP movies & series). Its items go to the Movies / TV Series sections only. */
     var entertainmentUrl: String
         get() = sp.getString("entertainment_url", "") ?: ""
