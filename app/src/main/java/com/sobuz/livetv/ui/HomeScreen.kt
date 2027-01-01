@@ -20,6 +20,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
+import android.app.UiModeManager
+import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -85,6 +88,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 @OptIn(UnstableApi::class)
 @Composable
 fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
+    val isTv = rememberIsTv()
     val context = LocalContext.current
     var lastBack by remember { mutableLongStateOf(0L) }
     BackHandler {
@@ -100,7 +104,7 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
         Splash()
         return
     }
-    if (com.sobuz.livetv.BuildConfig.IS_TV) {
+    if (isTv) {
         TvHome(vm)
         return
     }
@@ -151,7 +155,7 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
             }
     ) {
         Row(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0D2A1D), Bg, Bg)))) {
-        if (com.sobuz.livetv.BuildConfig.IS_TV) SideRail(vm)
+        if (isTv) SideRail(vm)
         Column(
             Modifier
                 .weight(1f)
@@ -316,12 +320,22 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                     }
                 }
             }
-            if (!com.sobuz.livetv.BuildConfig.IS_TV) PhoneBottomBar(vm)
+            if (!isTv) PhoneBottomBar(vm)
         }
         }
 
         val upd = vm.update
         if (upd != null && !vm.updateDismissed) UpdateDialog(vm, upd.name)
+    }
+}
+
+/** True on a real Android TV / box, decided by the device at run time (not by which APK was installed). */
+@Composable
+private fun rememberIsTv(): Boolean {
+    val ctx = LocalContext.current
+    return remember(ctx) {
+        val mode = (ctx.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager)?.currentModeType
+        mode == Configuration.UI_MODE_TYPE_TELEVISION || ctx.packageManager.hasSystemFeature("android.software.leanback")
     }
 }
 
