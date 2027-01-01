@@ -1,6 +1,10 @@
 package com.sobuz.livetv.ui
 
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.sobuz.livetv.R
 import androidx.compose.foundation.shape.RoundedCornerShape
 import android.media.MediaPlayer
 import androidx.compose.animation.core.Animatable
@@ -97,15 +101,15 @@ fun AmarLogo(
     arrowScale: Float = 1f,
     shine: Float = -1f,
 ) {
-    Canvas(modifier.aspectRatio(Brand.W / Brand.H)) {
-        val s = size.width / Brand.W
-        withTransform({
-            scale(s, s, pivot = Offset.Zero)
-            translate(-Brand.X0, -Brand.Y0)
-        }) {
-            drawLogo(amarAlpha, amarRise, tvScale, tvAlpha, swoosh, arrowScale, shine)
-        }
-    }
+    // The brand logo image (res/drawable-nodpi/amar_tv_logo.png). The intro's piece-by-piece
+    // animation params are reduced to a fade so the real logo is what shows everywhere.
+    Image(
+        painter = painterResource(R.drawable.amar_tv_logo),
+        contentDescription = null,
+        contentScale = ContentScale.Fit,
+        alpha = amarAlpha.coerceIn(0f, 1f),
+        modifier = modifier.aspectRatio(640f / 213f),
+    )
 }
 
 private fun DrawScope.drawLogo(
