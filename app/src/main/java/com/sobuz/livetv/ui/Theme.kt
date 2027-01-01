@@ -8,15 +8,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 
-val Accent = Color(0xFFF0428A)
+val Accent = Color(0xFF22D184)
 val LiveRed = Color(0xFFFF3B30)
 val Gold = Color(0xFFFFC233)
-val Bg = Color(0xFF1A0914)
-val CardBg = Color(0xFF2B1426)
-val CardFocused = Color(0xFF4A1E3E)
-val CardSelected = Color(0xFF3A1A31)
+val Bg = Color(0xFF05110B)
+val CardBg = Color(0xFF0F2119)
+val CardFocused = Color(0xFF184030)
+val CardSelected = Color(0xFF122C20)
 val TextPrimary = Color(0xFFF0F8F3)
-val TextSecondary = Color(0xFFC9AAB9)
+val TextSecondary = Color(0xFF9DB8AA)
 
 val Poppins = androidx.compose.ui.text.font.FontFamily(
     androidx.compose.ui.text.font.Font(com.sobuz.livetv.R.font.poppins_regular, androidx.compose.ui.text.font.FontWeight.Normal),

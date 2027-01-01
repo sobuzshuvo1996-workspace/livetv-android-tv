@@ -590,7 +590,7 @@ private fun EpgLine(now: Programme?, next: Programme?) {
             Text(now.title, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false))
             Spacer(Modifier.width(10.dp))
-            Box(Modifier.width(80.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF4A2A40))) {
+            Box(Modifier.width(80.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF244232))) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(Accent))
             }
             Spacer(Modifier.width(16.dp))

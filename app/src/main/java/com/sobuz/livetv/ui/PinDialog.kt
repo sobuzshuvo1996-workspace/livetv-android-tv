@@ -94,7 +94,7 @@ fun PinDialog(title: String, subtitle: String? = null, onSubmit: (String) -> Str
                 repeat(4) { i ->
                     Box(
                         Modifier.size(18.dp).clip(CircleShape)
-                            .background(if (i < pin.length) Accent else Color(0xFF4A2A40))
+                            .background(if (i < pin.length) Accent else Color(0xFF244232))
                     )
                 }
             }
