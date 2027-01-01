@@ -1,5 +1,11 @@
 package com.sobuz.livetv.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -230,8 +236,8 @@ fun ChannelCard(
                 overflow = TextOverflow.Ellipsis)
         }
         Row(Modifier.align(Alignment.TopEnd).padding(7.dp)) {
-            if (locked) Text("🔒", fontSize = 13.sp)
-            if (favorite) Text("★", color = Gold, fontSize = 16.sp)
+            if (locked) Icon(Icons.Filled.Lock, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(14.dp))
+            if (favorite) Icon(Icons.Filled.Star, contentDescription = null, tint = Gold, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -241,7 +247,10 @@ fun ChannelCard(
 fun OptionChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     FocusBox(onClick = onClick, selected = selected, focusedScale = 1.06f, shape = RoundedCornerShape(22.dp), modifier = modifier) { focused ->
         Row(Modifier.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (selected) Text("✓ ", color = Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            if (selected) {
+                Icon(Icons.Filled.Check, contentDescription = null, tint = Accent, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+            }
             Text(label, color = if (selected || focused) TextPrimary else TextSecondary, fontSize = 15.sp,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
         }
@@ -250,9 +259,21 @@ fun OptionChip(label: String, selected: Boolean, modifier: Modifier = Modifier, 
 
 /** Plain button. */
 @Composable
-fun TvButton(label: String, modifier: Modifier = Modifier, color: Color = TextPrimary, onClick: () -> Unit) {
+fun TvButton(
+    label: String,
+    modifier: Modifier = Modifier,
+    color: Color = TextPrimary,
+    icon: ImageVector? = null,
+    onClick: () -> Unit,
+) {
     FocusBox(onClick = onClick, focusedScale = 1.06f, modifier = modifier) {
-        Text(label, Modifier.padding(horizontal = 18.dp, vertical = 10.dp), color = color, fontSize = 16.sp)
+        Row(Modifier.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(label, color = color, fontSize = 16.sp)
+        }
     }
 }
 

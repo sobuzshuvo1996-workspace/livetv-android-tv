@@ -1,5 +1,14 @@
 package com.sobuz.livetv.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.clickable
 import android.app.Activity
 import android.os.SystemClock
@@ -367,20 +376,20 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
         when {
             locked -> Unit
             st?.kind == StatusKind.DEAD -> CenterCard {
-                Text("⚠", color = Gold, fontSize = 34.sp)
+                Icon(Icons.Filled.Warning, contentDescription = null, tint = Gold, modifier = Modifier.size(34.dp))
                 Spacer(Modifier.height(6.dp))
                 Text(tr(st.text, "এই চ্যানেলটি এখন চালু নেই"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     if (vm.autoSkip) tr("Skipping to the next channel…", "পরের চ্যানেলে যাচ্ছে…")
-                    else tr("◀ ▶  change channel     OK  channel list", "◀ ▶  চ্যানেল বদল     OK  চ্যানেল তালিকা"),
+                    else tr("   change channel     OK  channel list", "   চ্যানেল বদল     OK  চ্যানেল তালিকা"),
                     color = TextSecondary, fontSize = 15.sp,
                 )
             }
             paused -> CenterCard {
-                Text("⏸", color = Color.White, fontSize = 34.sp)
+                Text("", color = Color.White, fontSize = 34.sp)
                 Text(tr("Paused", "থামানো আছে"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                Text(tr("OK / ⏯ resume  ·  hold OK for live controls", "OK / ⏯ চালু  ·  লাইভ কন্ট্রোলের জন্য OK চেপে ধরুন"),
+                Text(tr("OK /  resume  ·  hold OK for live controls", "OK /  চালু  ·  লাইভ কন্ট্রোলের জন্য OK চেপে ধরুন"),
                     color = TextSecondary, fontSize = 14.sp)
             }
             buffering || st != null -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -424,7 +433,7 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
                     Modifier.size(40.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f))
                         .clickable { vm.screen = Screen.HOME },
                     contentAlignment = Alignment.Center,
-                ) { Text("←", color = Color.White, fontSize = 18.sp) }
+                ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp)) }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -531,7 +540,7 @@ private fun ChannelBanner(vm: TvViewModel, controller: PlayerController, channel
             return@Column
         }
         if (channel == null) return@Column
-        val numText = if (vm.playCategory == Category.FAVORITES) "★%d".format(vm.playIndex + 1) else "%03d".format(channel.number)
+        val numText = if (vm.playCategory == Category.FAVORITES) "%d".format(vm.playIndex + 1) else "%03d".format(channel.number)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(numText, color = Accent, fontSize = 30.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(16.dp))
@@ -541,7 +550,7 @@ private fun ChannelBanner(vm: TvViewModel, controller: PlayerController, channel
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(channel.name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (vm.isFavorite(channel)) Text("  ★", color = Gold, fontSize = 20.sp)
+                    if (vm.isFavorite(channel)) Icon(Icons.Filled.Star, contentDescription = null, tint = Gold, modifier = Modifier.size(20.dp))
                 }
                 Text("${channel.categoryText()}   ·   ${vm.playIndex + 1} / ${vm.playList.size}",
                     color = TextSecondary, fontSize = 13.sp, maxLines = 1)
@@ -562,7 +571,7 @@ private fun ChannelBanner(vm: TvViewModel, controller: PlayerController, channel
         }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("◀ " + (prevName ?: "–"), color = TextSecondary, fontSize = 13.sp, maxLines = 1,
+            Text(" " + (prevName ?: "–"), color = TextSecondary, fontSize = 13.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(tr("OK list  ·  hold OK options", "OK তালিকা  ·  OK চেপে ধরুন: অপশন"), color = TextSecondary.copy(alpha = 0.7f), fontSize = 12.sp)
             Text((nextName ?: "–") + " ▶", color = TextSecondary, fontSize = 13.sp, maxLines = 1,
@@ -667,7 +676,7 @@ private fun ChannelDrawer(vm: TvViewModel, onInfo: () -> Unit, onPick: (Category
                         modifier = Modifier.fillMaxWidth().then(if (playing) Modifier.focusRequester(currentRequester) else Modifier),
                     ) { focused ->
                         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(if (cat == Category.FAVORITES) "★${i + 1}" else "%03d".format(ch.number),
+                            Text(if (cat == Category.FAVORITES) "${i + 1}" else "%03d".format(ch.number),
                                 color = if (focused) Accent else TextSecondary,
                                 fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(46.dp))
                             ChannelLogo(ch.name, ch.logo, 28.dp, Modifier.size(width = 46.dp, height = 32.dp))
@@ -678,9 +687,9 @@ private fun ChannelDrawer(vm: TvViewModel, onInfo: () -> Unit, onPick: (Category
                                 if (nowTitle != null) Text(nowTitle, color = TextSecondary, fontSize = 12.sp, maxLines = 1,
                                     overflow = TextOverflow.Ellipsis)
                             }
-                            if (vm.isLocked(ch)) Text("🔒", fontSize = 13.sp)
-                            if (ch.url in vm.favorites) Text(" ★", color = Gold, fontSize = 14.sp)
-                            if (playing) Text(" ▶", color = LiveRed, fontSize = 14.sp)
+                            if (vm.isLocked(ch)) Icon(Icons.Filled.Lock, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(14.dp))
+                            if (ch.url in vm.favorites) Icon(Icons.Filled.Star, contentDescription = null, tint = Gold, modifier = Modifier.size(16.dp))
+                            if (playing) Text(" ", color = LiveRed, fontSize = 14.sp)
                         }
                     }
                 }
@@ -743,7 +752,7 @@ private fun InfoPanel(vm: TvViewModel, controller: PlayerController, channel: Ch
             vm.programmesFor(channel).filter { it.start > t }.take(5)
         }
         if (upcoming.isNotEmpty()) {
-            SectionTitle(tr("COMING UP  ·  🔔 = remind me", "পরবর্তী অনুষ্ঠান  ·  🔔 = মনে করিয়ে দিন"))
+            SectionTitle(tr("COMING UP  ·   = remind me", "পরবর্তী অনুষ্ঠান  ·   = মনে করিয়ে দিন"))
             upcoming.forEach { p ->
                 val on = vm.hasReminder(channel, p)
                 FocusBox(
@@ -754,7 +763,7 @@ private fun InfoPanel(vm: TvViewModel, controller: PlayerController, channel: Ch
                     Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(timeText(p.start), color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(74.dp))
                         Text(p.title, color = TextPrimary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        Text(if (on) "🔔" else "🔕", fontSize = 14.sp)
+                        Icon(if (on) Icons.Filled.Notifications else Icons.Filled.NotificationsOff, contentDescription = null, tint = if (on) Accent else TextSecondary, modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -762,7 +771,7 @@ private fun InfoPanel(vm: TvViewModel, controller: PlayerController, channel: Ch
 
         SectionTitle(tr("LIVE", "লাইভ"))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TvButton(if (paused) tr("▶ Play", "▶ চালু") else tr("⏸ Pause", "⏸ থামান"), Modifier.focusRequester(firstRequester)) { controller.togglePause() }
+            TvButton(if (paused) tr(" Play", " চালু") else tr(" Pause", " থামান"), Modifier.focusRequester(firstRequester)) { controller.togglePause() }
             TvButton("⏪ 15s") { controller.seekBy(-15_000) }
             TvButton("⏩ 15s") { controller.seekBy(15_000) }
             TvButton(tr("● Live", "● লাইভ"), color = LiveRed) { controller.goLive() }
@@ -770,20 +779,20 @@ private fun InfoPanel(vm: TvViewModel, controller: PlayerController, channel: Ch
 
         SectionTitle(tr("CHANNEL", "চ্যানেল"))
         val fav = vm.isFavorite(channel)
-        ActionRow(if (fav) tr("★  Remove from Favorites", "★  প্রিয় থেকে সরান") else tr("☆  Add to Favorites", "☆  প্রিয়তে যোগ করুন"),
+        ActionRow(if (fav) tr("  Remove from Favorites", "  প্রিয় থেকে সরান") else tr("  Add to Favorites", "  প্রিয়তে যোগ করুন"),
             color = if (fav) Gold else TextPrimary) { vm.toggleFavorite(channel) }
         if (fav) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TvButton(tr("▲ Move up", "▲ উপরে")) { vm.moveFavorite(channel, -1) }
-                TvButton(tr("▼ Move down", "▼ নিচে")) { vm.moveFavorite(channel, +1) }
-                Text("★${vm.favoritePosition(channel)}", color = Gold, fontSize = 16.sp, modifier = Modifier.align(Alignment.CenterVertically))
+                TvButton(tr(" Move up", " উপরে")) { vm.moveFavorite(channel, -1) }
+                TvButton(tr(" Move down", " নিচে")) { vm.moveFavorite(channel, +1) }
+                Text("${vm.favoritePosition(channel)}", color = Gold, fontSize = 16.sp, modifier = Modifier.align(Alignment.CenterVertically))
             }
         }
         val chLocked = channel.url in vm.lockedChannels
-        ActionRow(if (chLocked) tr("🔓  Unlock this channel", "🔓  চ্যানেল আনলক করুন") else tr("🔒  Lock this channel (PIN)", "🔒  চ্যানেল লক করুন (পিন)")) {
+        ActionRow(if (chLocked) tr("  Unlock this channel", "  চ্যানেল আনলক করুন") else tr("  Lock this channel (PIN)", "  চ্যানেল লক করুন (পিন)")) {
             if (!vm.pinSet) askPin = true else vm.toggleLockChannel(channel)
         }
-        ActionRow(tr("🚫  Hide this channel", "🚫  চ্যানেলটি লুকান")) {
+        ActionRow(tr("  Hide this channel", "  চ্যানেলটি লুকান")) {
             vm.hideChannel(channel)
             close()
             vm.step(vm.lastDirection)
@@ -843,7 +852,7 @@ private fun OptionRow(opt: TrackOption, onClick: () -> Unit) {
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(opt.label, color = TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
-            if (opt.selected) Text("✓", color = Accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            if (opt.selected) Icon(Icons.Filled.Check, contentDescription = null, tint = Accent, modifier = Modifier.size(18.dp))
         }
     }
 }

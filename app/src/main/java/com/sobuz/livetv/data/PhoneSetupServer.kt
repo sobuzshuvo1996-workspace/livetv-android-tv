@@ -94,7 +94,7 @@ class PhoneSetupServer(
             method == "POST" && path == "/save" -> {
                 val m = form["main"].orEmpty(); val e = form["extra"].orEmpty(); val g = form["epg"].orEmpty()
                 main.post { onSave(m, e, g) }
-                send("200 OK", "text/html; charset=utf-8", page(current(), "✅ Saved! The TV is reloading the channels. / সেভ হয়েছে! টিভিতে চ্যানেল রিলোড হচ্ছে।"))
+                send("200 OK", "text/html; charset=utf-8", page(current(), "Saved! The TV is reloading the channels. / সেভ হয়েছে! টিভিতে চ্যানেল রিলোড হচ্ছে।"))
             }
             method == "POST" && path == "/restore" -> {
                 val json = form["data"].orEmpty()
@@ -103,8 +103,8 @@ class PhoneSetupServer(
                 main.post { ok = onRestore(json); synchronized(lock) { lock.notifyAll() } }
                 synchronized(lock) { lock.wait(3000) }
                 send("200 OK", "text/html; charset=utf-8", page(current(),
-                    if (ok) "✅ Backup restored – the TV app is restarting. / ব্যাকআপ ফেরত এসেছে – অ্যাপ নতুন করে চালু হচ্ছে।"
-                    else "⚠️ That is not a valid Amar Live TV backup. / এটি সঠিক ব্যাকআপ ফাইল নয়।"))
+                    if (ok) "Backup restored – the TV app is restarting. / ব্যাকআপ ফেরত এসেছে – অ্যাপ নতুন করে চালু হচ্ছে।"
+                    else "That is not a valid Amar Live TV backup. / এটি সঠিক ব্যাকআপ ফাইল নয়।"))
             }
             else -> send("200 OK", "text/html; charset=utf-8", page(current(), null))
         }
@@ -139,13 +139,13 @@ ${if (msg != null) "<div class=\"msg\">${esc(msg)}</div>" else ""}
 <button type="submit">Save to TV / টিভিতে সেভ</button>
 </form>
 <div class="card"><label>Backup / ব্যাকআপ</label><small>Favorites, locks, settings – everything in one file.</small>
-<a class="btn" href="/backup?k=$key">⬇ Download backup</a></div>
+<a class="btn" href="/backup?k=$key">Download backup</a></div>
 <form class="card" method="post" action="/restore" id="rf">
 <input type="hidden" name="k" value="$key">
 <label>Restore / ফেরত আনুন</label><small>Choose a backup file (or paste its text).</small>
 <input type="file" id="f" accept=".json,application/json"><br><br>
 <textarea name="data" id="d" placeholder="{ ... }"></textarea>
-<button type="submit" class="sec">⬆ Restore to TV</button>
+<button type="submit" class="sec">Restore to TV</button>
 </form>
 <div class="sub">Designed &amp; developed by Sobuz Islam Shuvo</div>
 </div>

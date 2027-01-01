@@ -87,9 +87,9 @@ fun SearchScreen(vm: TvViewModel) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(tr("Search", "খুঁজুন"), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = TextPrimary, modifier = Modifier.weight(1f))
-            TvButton(tr("🎤 Voice", "🎤 ভয়েস")) { startVoice() }
+            TvButton(tr(" Voice", " ভয়েস")) { startVoice() }
             Spacer(Modifier.width(12.dp))
-            TvButton(tr("← Back", "← ফিরে যান")) { vm.screen = Screen.HOME }
+            TvButton(tr(" Back", " ফিরে যান")) { vm.screen = Screen.HOME }
         }
         Spacer(Modifier.height(14.dp))
         OutlinedTextField(

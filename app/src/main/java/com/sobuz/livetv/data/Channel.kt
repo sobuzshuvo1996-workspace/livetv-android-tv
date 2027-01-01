@@ -2,7 +2,7 @@ package com.sobuz.livetv.data
 
 enum class Category(val label: String, val bn: String, val special: Boolean = false) {
     ALL("All Channels", "সব চ্যানেল"),
-    FAVORITES("★ Favorites", "★ প্রিয়", special = true),
+    FAVORITES("Favorites", "প্রিয়", special = true),
     BANGLADESHI("Bangladeshi", "বাংলাদেশি"),
     INDIAN("Indian", "ভারতীয়"),
     SPORTS("Sports", "খেলা"),

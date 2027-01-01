@@ -78,7 +78,11 @@ private enum class PinMode { NONE, CREATE, VERIFY_TO_EDIT }
 @Composable
 private fun Section(title: String, hint: String? = null) {
     Spacer(Modifier.height(26.dp))
-    Text(title, fontSize = 19.sp, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(4.dp).height(20.dp).clip(RoundedCornerShape(2.dp)).background(Accent))
+        Spacer(Modifier.width(10.dp))
+        Text(title, fontSize = 19.sp, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+    }
     if (hint != null) Text(hint, fontSize = 14.sp, color = TextSecondary)
     Spacer(Modifier.height(10.dp))
 }
@@ -157,7 +161,7 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Settings", "সেটিংস"), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = TextPrimary, modifier = Modifier.weight(1f))
-                TvButton(tr("← Back", "← ফিরে যান"), Modifier.focusRequester(firstRequester)) { back() }
+                TvButton(tr(" Back", " ফিরে যান"), Modifier.focusRequester(firstRequester)) { back() }
             }
 
             Section(tr("Language", "ভাষা"))
@@ -169,7 +173,7 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
             Section(tr("Set up from phone", "ফোন দিয়ে সেটআপ"),
                 tr("Paste long playlist links from your phone instead of typing with the remote. Backup & restore are there too.",
                     "রিমোটে টাইপ না করে ফোন থেকে লম্বা প্লেলিস্ট লিংক বসান। ব্যাকআপ ও রিস্টোরও সেখানে।"))
-            TvButton(tr("📱 Open phone setup (QR code)", "📱 ফোন সেটআপ খুলুন (QR কোড)"), color = Accent) { phoneSetup = true }
+            TvButton(tr(" Open phone setup (QR code)", " ফোন সেটআপ খুলুন (QR কোড)"), color = Accent) { phoneSetup = true }
 
             Section(tr("Sound", "সাউন্ড"), tr("Even volume keeps loud and quiet channels at a similar level.",
                 "সমান ভলিউম: জোরে আর আস্তে চ্যানেলের আওয়াজ কাছাকাছি রাখে।"))
@@ -195,7 +199,7 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
 
             Section(tr("Internet speed test", "ইন্টারনেট স্পিড টেস্ট"))
             ChipRow {
-                TvButton(if (vm.speedRunning) tr("⏳ Testing…", "⏳ পরীক্ষা চলছে…") else tr("⚡ Run speed test", "⚡ স্পিড টেস্ট করুন")) { vm.runSpeedTest() }
+                TvButton(if (vm.speedRunning) tr(" Testing…", " পরীক্ষা চলছে…") else tr(" Run speed test", " স্পিড টেস্ট করুন")) { vm.runSpeedTest() }
                 vm.speedResult?.let { Text(it, color = Gold, fontSize = 16.sp) }
             }
 
@@ -213,7 +217,7 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
             Spacer(Modifier.height(10.dp))
             ChipRow {
                 TvButton(vm.checkProgress?.let { "⏳ $it" } ?: tr("⟳ Check channels now", "⟳ এখনই চ্যানেল যাচাই")) { vm.checkChannels() }
-                TvButton(tr("📋 Show / hide channels", "📋 চ্যানেল দেখা / লুকানো")) { vm.screen = Screen.MANAGE }
+                TvButton(tr(" Show / hide channels", " চ্যানেল দেখা / লুকানো")) { vm.screen = Screen.MANAGE }
                 if (vm.hidden.isNotEmpty()) TvButton(tr("Show ${vm.hidden.size} hidden channel(s)", "${vm.hidden.size}টি লুকানো চ্যানেল দেখান")) { vm.unhideAll() }
             }
 
@@ -239,18 +243,18 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
             Section(tr("TV guide (EPG)", "টিভি গাইড (EPG)"), tr("Shows what is on now and next.", "এখন কী চলছে আর পরে কী — দেখায়।"))
             SwitchColumn {
                 SwitchRow(tr("TV guide on", "টিভি গাইড চালু"), checked = vm.epgEnabled) { vm.updateEpg(!vm.epgEnabled) }
-                TvButton(if (vm.epgLoading) tr("⏳ Loading…", "⏳ লোড হচ্ছে…") else tr("⟳ Reload guide", "⟳ গাইড রিলোড")) { vm.loadEpg(force = true) }
+                TvButton(if (vm.epgLoading) tr(" Loading…", " লোড হচ্ছে…") else tr("⟳ Reload guide", "⟳ গাইড রিলোড")) { vm.loadEpg(force = true) }
                 Text(tr("${vm.epg.size} channels have a guide", "${vm.epg.size}টি চ্যানেলের গাইড আছে"), color = TextSecondary, fontSize = 14.sp,
                     )
             }
             Spacer(Modifier.height(10.dp))
             field(epgText, { epgText = it }, tr("Extra XMLTV guide link (optional)", "অতিরিক্ত XMLTV গাইড লিংক (ঐচ্ছিক)")) { vm.updateEpgExtra(epgText) }
             Spacer(Modifier.height(8.dp))
-            TvButton(tr("✔ Save guide link", "✔ গাইড লিংক সেভ")) { vm.updateEpgExtra(epgText) }
+            TvButton(tr(" Save guide link", " গাইড লিংক সেভ")) { vm.updateEpgExtra(epgText) }
 
             Section(tr("Parental lock", "প্যারেন্টাল লক"), tr("Locked categories and channels ask for a PIN.", "লক করা ক্যাটাগরি ও চ্যানেল খুলতে পিন লাগবে।"))
             if (!lockEditable) {
-                TvButton(tr("🔒 Enter PIN to change", "🔒 পরিবর্তনের জন্য পিন দিন")) { pinMode = PinMode.VERIFY_TO_EDIT }
+                TvButton(tr(" Enter PIN to change", " পরিবর্তনের জন্য পিন দিন")) { pinMode = PinMode.VERIFY_TO_EDIT }
             } else {
                 ChipRow {
                     TvButton(if (vm.pinSet) tr("Change PIN", "পিন বদলান") else tr("Set PIN", "পিন সেট করুন")) { pinMode = PinMode.CREATE }
@@ -262,7 +266,7 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
                     Spacer(Modifier.height(6.dp))
                     ChipRow {
                         Category.entries.filter { !it.special && it != Category.ALL }.forEach { c ->
-                            OptionChip("🔒 " + c.title, selected = c.name in vm.lockedCategories) { vm.toggleLockCategory(c) }
+                            OptionChip(c.title, selected = c.name in vm.lockedCategories) { vm.toggleLockCategory(c) }
                         }
                     }
                     Text(tr("Lock single channels from the player: hold OK → Lock this channel.",
@@ -280,7 +284,7 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
             ChipRow {
-                TvButton(tr("✔ Save & Reload", "✔ সেভ ও রিলোড")) { vm.saveExtraPlaylists(extraLinks.joinToString("\n")); back() }
+                TvButton(tr(" Save & Reload", " সেভ ও রিলোড")) { vm.saveExtraPlaylists(extraLinks.joinToString("\n")); back() }
                 if (vm.extraPlaylists.isNotBlank()) TvButton(tr("Remove", "মুছুন")) {
                     extraLinks.indices.forEach { extraLinks[it] = "" }
                     vm.saveExtraPlaylists("")
@@ -297,7 +301,7 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
             field(text, { text = it }, "http://example.com/playlist.m3u") { save(text) }
             Spacer(Modifier.height(12.dp))
             ChipRow {
-                TvButton(tr("✔ Save & Reload", "✔ সেভ ও রিলোড")) { save(text) }
+                TvButton(tr(" Save & Reload", " সেভ ও রিলোড")) { save(text) }
                 TvButton(tr("Use built-in test list", "টেস্ট তালিকা ব্যবহার")) { text = ""; save("") }
             }
             Spacer(Modifier.height(14.dp))
@@ -310,7 +314,7 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
             ChipRow {
                 TvButton(tr("⟳ Check for updates", "⟳ আপডেট খুঁজুন")) { vm.checkForUpdate(manual = true) }
                 if (vm.update != null) TvButton(
-                    vm.updateProgress?.let { tr("Downloading $it%", "ডাউনলোড $it%") } ?: tr("⬇ Install ${vm.update?.name}", "⬇ ইনস্টল ${vm.update?.name}"),
+                    vm.updateProgress?.let { tr("Downloading $it%", "ডাউনলোড $it%") } ?: tr(" Install ${vm.update?.name}", " ইনস্টল ${vm.update?.name}"),
                     color = Accent,
                 ) { vm.installUpdate() }
                 vm.updateMessage?.let { Text(it, color = Gold, fontSize = 14.sp) }
@@ -330,13 +334,13 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
                     "ফোন: ট্যাপ = তালিকা, ডানে ট্যাপ = অপশন, উপরে / নিচে সোয়াইপ = চ্যানেল বদল, দুইবার ট্যাপ = চালু / থামান"),
             ).forEach { Text(it, fontSize = 15.sp, color = TextSecondary, modifier = Modifier.padding(vertical = 2.dp)) }
             else listOf(
-                tr("◀ / ▶  (also ▲ / ▼, CH− / CH+)  →  previous / next channel", "◀ / ▶  (▲ / ▼, CH− / CH+ ও)  →  আগের / পরের চ্যানেল"),
+                tr(" /   (also  / , CH− / CH+)  →  previous / next channel", " /   ( / , CH− / CH+ ও)  →  আগের / পরের চ্যানেল"),
                 tr("OK  →  channel list & categories", "OK  →  চ্যানেল তালিকা ও ক্যাটাগরি"),
                 tr("Hold OK (or MENU / INFO)  →  options: favorites, lock, sleep timer, quality, pause/rewind",
                     "OK চেপে ধরুন (বা MENU / INFO)  →  অপশন: প্রিয়, লক, স্লিপ টাইমার, কোয়ালিটি, পজ/রিওয়াইন্ড"),
-                tr("⏯ / ⏪ / ⏩ media keys  →  pause, rewind / forward 15 s", "⏯ / ⏪ / ⏩ বাটন  →  থামান, ১৫ সেকেন্ড পিছনে / সামনে"),
-                tr("0 – 9  →  jump to a channel number (in Favorites: ★ position)", "0 – 9  →  চ্যানেল নম্বরে যান (প্রিয়তে: ★ নম্বর)"),
-                tr("🔍 / mic key on home  →  voice search", "হোমে 🔍 / মাইক বাটন  →  ভয়েস সার্চ"),
+                tr(" /  /  media keys  →  pause, rewind / forward 15 s", " /  /  বাটন  →  থামান, ১৫ সেকেন্ড পিছনে / সামনে"),
+                tr("0 – 9  →  jump to a channel number (in Favorites:  position)", "0 – 9  →  চ্যানেল নম্বরে যান (প্রিয়তে:  নম্বর)"),
+                tr(" / mic key on home  →  voice search", "হোমে  / মাইক বাটন  →  ভয়েস সার্চ"),
                 tr("BACK  →  close panel · twice in player = channel grid · twice on home = exit",
                     "BACK  →  প্যানেল বন্ধ · প্লেয়ারে দুইবার = চ্যানেল গ্রিড · হোমে দুইবার = বের হওয়া"),
                 tr("Phone: tap = list, tap right side = options, swipe up / down = change channel",
@@ -349,8 +353,8 @@ fun SettingsScreen(vm: TvViewModel, onApplyQuality: (Quality) -> Unit) {
                     aboutTaps++
                     if (aboutTaps >= 5) {
                         aboutTaps = 0
-                        Toast.makeText(context, tr("Made with ❤ in Dhaka, Bangladesh — thank you for watching!",
-                            "ঢাকা, বাংলাদেশে ❤ দিয়ে তৈরি — দেখার জন্য ধন্যবাদ!"), Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, tr("Made with  in Dhaka, Bangladesh — thank you for watching!",
+                            "ঢাকা, বাংলাদেশে  দিয়ে তৈরি — দেখার জন্য ধন্যবাদ!"), Toast.LENGTH_LONG).show()
                     }
                 },
                 focusedScale = 1.03f,

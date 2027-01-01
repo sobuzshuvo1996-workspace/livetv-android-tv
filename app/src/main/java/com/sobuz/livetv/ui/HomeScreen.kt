@@ -1,5 +1,7 @@
 package com.sobuz.livetv.ui
 
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -164,7 +166,7 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                 Spacer(Modifier.width(10.dp))
                 PhoneChip(if (I18n.bangla) "EN" else "বাংলা") { vm.updateBangla(!I18n.bangla) }
                 Spacer(Modifier.width(8.dp))
-                PhoneChip("⟳") { vm.reload() }
+                PhoneIconChip(Icons.Filled.Refresh) { vm.reload() }
             }
             Spacer(Modifier.height(10.dp))
             // ---------- featured row (phones, "All" tab only) ----------
@@ -246,7 +248,10 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                             Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            if (vm.pinSet && cat.name in vm.lockedCategories) Text("🔒 ", fontSize = 13.sp)
+                            if (vm.pinSet && cat.name in vm.lockedCategories) {
+                                Icon(Icons.Filled.Lock, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(4.dp))
+                            }
                             Text(
                                 cat.title, fontSize = 14.sp,
                                 fontWeight = if (sel || focused) FontWeight.Bold else FontWeight.Normal,
@@ -272,8 +277,8 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                     Text(
                         when (vm.homeCategory) {
                             Category.FAVORITES -> tr(
-                                "No favorites yet.\nWhile watching, hold OK → ★ Add to Favorites.",
-                                "এখনো কোনো প্রিয় চ্যানেল নেই।\nদেখার সময় OK চেপে ধরে রাখুন → ★ প্রিয়তে যোগ করুন।",
+                                "No favorites yet.\nWhile watching, hold OK → Add to Favorites.",
+                                "এখনো কোনো প্রিয় চ্যানেল নেই।\nদেখার সময় OK চেপে ধরে রাখুন → প্রিয়তে যোগ করুন।",
                             )
                             Category.RECENT -> tr("Channels you watch will appear here.", "আপনি যে চ্যানেল দেখবেন সেগুলো এখানে আসবে।")
                             else -> tr(
@@ -301,7 +306,7 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                             favorite = ch.url in vm.favorites,
                             offline = vm.isOffline(ch),
                             locked = vm.pinSet && (ch.url in vm.lockedChannels || ch.categories.any { it.name in vm.lockedCategories }),
-                            numberText = if (isFav) "★%d".format(index + 1) else null,
+                            numberText = if (isFav) "%d".format(index + 1) else null,
                             nowTitle = nowTitle,
                             onFocusChange = { f -> if (f) previewTarget = ch else if (previewTarget?.url == ch.url) previewTarget = null },
                             previewPlayer = if (previewing?.url == ch.url) controller.player else null,
@@ -346,7 +351,7 @@ private fun UpdateDialog(vm: TvViewModel, name: String) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val p = vm.updateProgress
                 TvButton(
-                    if (p != null) tr("Downloading $p%", "ডাউনলোড $p%") else tr("⬇ Update now", "⬇ এখন আপডেট"),
+                    if (p != null) tr("Downloading $p%", "ডাউনলোড $p%") else tr(" Update now", " এখন আপডেট"),
                     Modifier.focusRequester(first), color = Accent,
                 ) { vm.installUpdate() }
                 TvButton(tr("Later", "পরে")) { vm.updateDismissed = true }
@@ -384,7 +389,7 @@ private fun statusText(vm: TvViewModel): String {
     val hidden = if (vm.hideOffline && offlineCount > 0) tr("  ·  $offlineCount offline hidden", "  ·  $offlineCount বন্ধ চ্যানেল লুকানো") else ""
     val progress = vm.checkProgress?.let { "  ·  $it" } ?: ""
     val epg = if (vm.epgLoading) tr("  ·  loading TV guide…", "  ·  টিভি গাইড লোড হচ্ছে…") else ""
-    val err = vm.loadError?.let { "  ·  ⚠ $it" } ?: ""
+    val err = vm.loadError?.let { "  ·  $it" } ?: ""
     return tr("${vm.visibleChannels.size} channels", "${vm.visibleChannels.size}টি চ্যানেল") + "  ·  $src$hidden$progress$epg$err"
 }
 
@@ -487,7 +492,7 @@ private fun TvHome(vm: TvViewModel) {
                 Spacer(Modifier.width(12.dp))
                 PhoneChip(if (I18n.bangla) "EN" else "বাংলা") { vm.updateBangla(!I18n.bangla) }
                 Spacer(Modifier.width(8.dp))
-                PhoneChip("⟳") { vm.reload() }
+                PhoneIconChip(Icons.Filled.Refresh) { vm.reload() }
             }
             Spacer(Modifier.height(14.dp))
             LazyColumn(
@@ -585,3 +590,11 @@ private fun TvRowSection(title: String, list: List<Channel>, onOpen: (Channel) -
     }
 }
 
+
+/** Chip with an icon only (refresh, etc.). */
+@Composable
+private fun PhoneIconChip(icon: ImageVector, onClick: () -> Unit) {
+    FocusBox(onClick = onClick, focusedScale = 1.06f, shape = RoundedCornerShape(50.dp)) {
+        Icon(icon, contentDescription = null, tint = TextPrimary, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).size(20.dp))
+    }
+}

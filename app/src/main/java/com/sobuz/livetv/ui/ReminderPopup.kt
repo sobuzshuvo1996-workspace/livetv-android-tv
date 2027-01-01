@@ -38,13 +38,13 @@ fun ReminderPopup(vm: TvViewModel, r: TvViewModel.Reminder) {
         Column(
             Modifier.widthIn(max = 460.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xF20E2018)).padding(22.dp),
         ) {
-            Text(tr("🔔 Starting now", "🔔 এখনই শুরু হচ্ছে"), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(tr(" Starting now", " এখনই শুরু হচ্ছে"), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             Text(r.title, color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(r.channelName + "  ·  " + timeText(r.start), color = TextSecondary, fontSize = 14.sp)
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TvButton(tr("▶ Watch now", "▶ এখন দেখুন"), Modifier.focusRequester(first), color = Accent) { vm.watchReminder(r) }
+                TvButton(tr(" Watch now", " এখন দেখুন"), Modifier.focusRequester(first), color = Accent) { vm.watchReminder(r) }
                 TvButton(tr("Dismiss", "বাদ দিন")) { vm.activeReminder = null }
             }
         }

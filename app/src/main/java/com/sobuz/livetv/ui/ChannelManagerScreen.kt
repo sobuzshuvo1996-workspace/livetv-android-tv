@@ -54,7 +54,7 @@ fun ChannelManagerScreen(vm: TvViewModel) {
             .padding(horizontal = 40.dp, vertical = 22.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TvButton(tr("← Settings", "← সেটিংস")) { vm.screen = Screen.SETTINGS }
+            TvButton(tr(" Settings", " সেটিংস")) { vm.screen = Screen.SETTINGS }
             Spacer(Modifier.width(18.dp))
             Column {
                 Text(tr("Show / hide channels", "চ্যানেল দেখা / লুকানো"), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
@@ -102,7 +102,7 @@ fun ChannelManagerScreen(vm: TvViewModel) {
                             modifier = Modifier.weight(1f),
                         )
                         Text(
-                            if (isHidden) tr("🚫 Hidden", "🚫 লুকানো") else tr("👁 Shown", "👁 দেখাবে"),
+                            if (isHidden) tr(" Hidden", " লুকানো") else tr(" Shown", " দেখাবে"),
                             color = if (isHidden) TextSecondary else Accent,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,

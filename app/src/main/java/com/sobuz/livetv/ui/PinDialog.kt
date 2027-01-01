@@ -1,5 +1,11 @@
 package com.sobuz.livetv.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.width
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -77,7 +83,11 @@ fun PinDialog(title: String, subtitle: String? = null, onSubmit: (String) -> Str
                 .padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("🔒  $title", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Lock, contentDescription = null, tint = Accent, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(title, color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            }
             subtitle?.let { Text(it, color = TextSecondary, fontSize = 14.sp) }
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -107,7 +117,11 @@ fun PinDialog(title: String, subtitle: String? = null, onSubmit: (String) -> Str
                             focusedScale = 1.1f,
                             modifier = Modifier.size(64.dp, 52.dp).then(if (r == 0 && c == 0) Modifier.focusRequester(first) else Modifier),
                         ) {
-                            Text(k, color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                            when (k) {
+                                "⌫" -> Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(22.dp))
+                                "✕" -> Icon(Icons.Filled.Close, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(22.dp))
+                                else -> Text(k, color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                 }

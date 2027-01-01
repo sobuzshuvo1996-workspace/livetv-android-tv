@@ -71,7 +71,7 @@ fun GuideScreen(vm: TvViewModel) {
             .padding(horizontal = 30.dp, vertical = 16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TvButton(tr("← Home", "← হোম")) { vm.screen = Screen.HOME }
+            TvButton(tr(" Home", " হোম")) { vm.screen = Screen.HOME }
             Spacer(Modifier.width(12.dp))
             TvButton("◀ 1h") { start -= 60 * MIN_MS }
             Spacer(Modifier.width(8.dp))

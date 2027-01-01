@@ -1,5 +1,8 @@
 package com.sobuz.livetv.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Icon
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
@@ -75,7 +78,7 @@ fun PhoneSetupDialog(vm: TvViewModel, onClose: () -> Unit) {
             backupJson = { vm.prefs.exportJson() },
             onSave = { m, e, g ->
                 vm.saveFromPhone(m, e, g)
-                Toast.makeText(context, tr("Links received from phone ✔", "ফোন থেকে লিংক এসেছে ✔"), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr("Links received from phone ", "ফোন থেকে লিংক এসেছে "), Toast.LENGTH_LONG).show()
             },
             onRestore = { json ->
                 val ok = vm.prefs.importJson(json)
@@ -104,7 +107,8 @@ fun PhoneSetupDialog(vm: TvViewModel, onClose: () -> Unit) {
         ) {
             Box(Modifier.size(280.dp).clip(RoundedCornerShape(14.dp)).background(Color.White).padding(10.dp), contentAlignment = Alignment.Center) {
                 if (qr != null) Image(qr, contentDescription = "QR", filterQuality = FilterQuality.None, modifier = Modifier.fillMaxSize())
-                else Text(if (failed) "⚠" else "…", color = Color.Black, fontSize = 40.sp)
+                else if (failed) Icon(Icons.Filled.Warning, contentDescription = null, tint = Color.Black, modifier = Modifier.size(40.dp))
+                else Text("…", color = Color.Black, fontSize = 40.sp)
             }
             Spacer(Modifier.width(30.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -119,7 +123,7 @@ fun PhoneSetupDialog(vm: TvViewModel, onClose: () -> Unit) {
                     url != null -> Text(tr("Or type in the phone browser:  ", "অথবা ফোনের ব্রাউজারে লিখুন:  ") + url, color = Accent, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.height(10.dp))
-                TvButton(tr("✔ Done", "✔ শেষ"), Modifier.focusRequester(closeReq)) { onClose() }
+                TvButton(tr(" Done", " শেষ"), Modifier.focusRequester(closeReq)) { onClose() }
             }
         }
     }
