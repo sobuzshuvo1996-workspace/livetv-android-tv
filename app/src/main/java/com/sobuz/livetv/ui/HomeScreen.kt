@@ -159,32 +159,6 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                 PhoneChip("⟳") { vm.reload() }
             }
             Spacer(Modifier.height(10.dp))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    PhoneChip(if (I18n.bangla) "EN" else "বাংলা") { vm.updateBangla(!I18n.bangla) }
-                    Spacer(Modifier.width(8.dp))
-                    PhoneChip("⟳") { vm.reload() }
-                }
-            } else Row(verticalAlignment = Alignment.CenterVertically) {
-                // TV: same look as phone (logo, clock, chips), plus Guide/Search/Settings as remote-friendly chips
-                AmarLogo(Modifier.height(30.dp))
-                Spacer(Modifier.weight(1f))
-                ClockText(fontSize = 14, showDate = false)
-                Spacer(Modifier.width(12.dp))
-                PhoneChip(tr("📅 Guide", "📅 গাইড")) { vm.screen = Screen.GUIDE }
-                Spacer(Modifier.width(8.dp))
-                PhoneChip(tr("🔍 Search", "🔍 খুঁজুন")) { vm.screen = Screen.SEARCH }
-                Spacer(Modifier.width(8.dp))
-                PhoneChip(if (I18n.bangla) "EN" else "বাংলা") { vm.updateBangla(!I18n.bangla) }
-                Spacer(Modifier.width(8.dp))
-                PhoneChip("⟳") { vm.reload() }
-                Spacer(Modifier.width(8.dp))
-                PhoneChip(tr("⚙ Settings", "⚙ সেটিংস")) { vm.screen = Screen.SETTINGS }
-            }
-            Spacer(Modifier.height(6.dp))
-
             // ---------- featured row (phones, "All" tab only) ----------
             if (vm.homeCategory == Category.ALL && list.isNotEmpty()) {
                 Text(
