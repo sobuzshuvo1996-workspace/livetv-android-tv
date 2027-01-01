@@ -65,6 +65,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.sobuz.livetv.R
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -369,7 +373,12 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
             enter = fadeIn(), exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = 22.dp),
         ) {
-            AmarLogo(Modifier.width(if (LocalConfiguration.current.screenWidthDp < 760) 64.dp else 92.dp).alpha(0.42f))
+            Image(
+                painter = painterResource(R.drawable.amar_tv_logo),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.width(if (LocalConfiguration.current.screenWidthDp < 760) 96.dp else 140.dp).alpha(0.55f),
+            )
         }
 
         val st = status
