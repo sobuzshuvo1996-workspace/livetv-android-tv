@@ -44,6 +44,11 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.border
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -532,17 +537,18 @@ private fun TvHome(vm: TvViewModel) {
 private fun TvSideMenu(vm: TvViewModel) {
     Column(
         Modifier
-            .width(168.dp)
+            .width(200.dp)
             .fillMaxHeight()
             .background(Brush.verticalGradient(listOf(Color(0xE60D2A1D), Color(0xF205110B))))
             .border(1.dp, GlassEdge, RoundedCornerShape(topEnd = 0.dp, bottomEnd = 0.dp))
-            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 18.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(start = 14.dp, end = 12.dp, top = 24.dp, bottom = 18.dp),
     ) {
-        AmarLogo(Modifier.height(44.dp))
-        Spacer(Modifier.height(28.dp))
+        AmarLogo(Modifier.height(44.dp).padding(start = 6.dp))
+        Spacer(Modifier.height(24.dp))
         Text(
             tr("MENU", "মেনু"), fontSize = 11.sp, color = TextSecondary,
-            letterSpacing = 1.5.sp, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+            letterSpacing = 1.5.sp, modifier = Modifier.padding(start = 10.dp, bottom = 8.dp),
         )
         TvMenuItem(Icons.Filled.Home, tr("Home", "হোম"), true) { vm.screen = Screen.HOME; vm.homeCategory = Category.ALL }
         TvMenuItem(Icons.Filled.Star, tr("Favorites", "প্রিয়"), false) { vm.screen = Screen.HOME; vm.homeCategory = Category.FAVORITES }
@@ -551,44 +557,49 @@ private fun TvSideMenu(vm: TvViewModel) {
         TvMenuItem(Icons.Filled.List, tr("Guide", "গাইড"), false) { vm.screen = Screen.GUIDE }
         TvMenuItem(Icons.Filled.Search, tr("Search", "খুঁজুন"), false) { vm.screen = Screen.SEARCH }
         TvMenuItem(Icons.Filled.Settings, tr("Settings", "সেটিংস"), false) { vm.screen = Screen.SETTINGS }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(20.dp))
         Text(
             "Amar Live TV  ·  v${com.sobuz.livetv.BuildConfig.VERSION_NAME}",
-            fontSize = 11.sp, color = TextSecondary.copy(alpha = 0.7f), modifier = Modifier.padding(start = 4.dp),
+            fontSize = 11.sp, color = TextSecondary.copy(alpha = 0.7f), modifier = Modifier.padding(start = 10.dp),
         )
     }
 }
 
+/** Plain menu row (no card): accent bar + icon + label; focus shows a soft green highlight. */
 @Composable
 private fun TvMenuItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
-    FocusBox(
-        onClick = onClick,
-        focusedScale = 1.03f,
-        selected = selected,
-        shape = RoundedCornerShape(14.dp),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-    ) { focused ->
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                Modifier.width(3.dp).height(22.dp).clip(RoundedCornerShape(2.dp))
-                    .background(if (selected) Accent else Color.Transparent),
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val tint = if (selected || focused) Accent else TextSecondary
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(
+                when {
+                    focused -> Accent.copy(alpha = 0.20f)
+                    selected -> Color.White.copy(alpha = 0.06f)
+                    else -> Color.Transparent
+                }
             )
-            Spacer(Modifier.width(12.dp))
-            Icon(
-                icon, contentDescription = null,
-                tint = if (selected || focused) Accent else TextSecondary,
-                modifier = Modifier.size(22.dp),
-            )
-            Spacer(Modifier.width(14.dp))
-            Text(
-                label, fontSize = 16.sp,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                color = if (selected || focused) TextPrimary else TextSecondary,
-            )
-        }
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.width(3.dp).height(20.dp).clip(RoundedCornerShape(2.dp))
+                .background(if (selected) Accent else Color.Transparent),
+        )
+        Spacer(Modifier.width(10.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(
+            label, fontSize = 15.sp, maxLines = 1, softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (selected || focused) TextPrimary else TextSecondary,
+        )
     }
 }
 
