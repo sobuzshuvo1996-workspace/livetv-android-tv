@@ -1,6 +1,8 @@
 package com.sobuz.livetv.ui
 
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
@@ -485,7 +487,7 @@ private fun RailItem(icon: ImageVector, label: String, selected: Boolean, onClic
 @Composable
 private fun TvHome(vm: TvViewModel) {
     val rowCats = listOf(
-        Category.ALL, Category.SPORTS, Category.NEWS, Category.MOVIES, Category.ENTERTAINMENT,
+        Category.ALL, Category.SPORTS, Category.NEWS, Category.MOVIES, Category.SERIES, Category.ENTERTAINMENT,
         Category.DRAMA_BD, Category.BANGLADESHI, Category.INDIAN, Category.DRAMA_IN, Category.DRAMA_PK,
     )
     val rows = remember(vm.visibleChannels, vm.favorites, vm.recent) {
@@ -544,6 +546,8 @@ private fun TvSideMenu(vm: TvViewModel) {
         )
         TvMenuItem(Icons.Filled.Home, tr("Home", "হোম"), true) { vm.screen = Screen.HOME; vm.homeCategory = Category.ALL }
         TvMenuItem(Icons.Filled.Star, tr("Favorites", "প্রিয়"), false) { vm.screen = Screen.HOME; vm.homeCategory = Category.FAVORITES }
+        TvMenuItem(Icons.Filled.Movie, tr("Movies", "মুভি"), false) { vm.screen = Screen.HOME; vm.homeCategory = Category.MOVIES }
+        TvMenuItem(Icons.Filled.LiveTv, tr("TV Series", "টিভি সিরিজ"), false) { vm.screen = Screen.HOME; vm.homeCategory = Category.SERIES }
         TvMenuItem(Icons.Filled.List, tr("Guide", "গাইড"), false) { vm.screen = Screen.GUIDE }
         TvMenuItem(Icons.Filled.Search, tr("Search", "খুঁজুন"), false) { vm.screen = Screen.SEARCH }
         TvMenuItem(Icons.Filled.Settings, tr("Settings", "সেটিংস"), false) { vm.screen = Screen.SETTINGS }

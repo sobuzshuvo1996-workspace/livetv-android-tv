@@ -8,6 +8,7 @@ enum class Category(val label: String, val bn: String, val special: Boolean = fa
     SPORTS("Sports", "খেলা"),
     NEWS("News", "সংবাদ"),
     MOVIES("Movies", "মুভি"),
+    SERIES("TV Series", "টিভি সিরিজ"),
     ENTERTAINMENT("Entertainment", "বিনোদন"),
     DRAMA_BD("Drama · Bangladeshi", "নাটক · বাংলাদেশি"),
     DRAMA_IN("Drama · Indian", "নাটক · ভারতীয়"),
@@ -26,6 +27,8 @@ data class Channel(
     val group: String,
     val tvgId: String,
     val categories: Set<Category>,
+    /** True for items from the entertainment link: shown in Movies / TV Series only, not in live lists. */
+    val isEntertainment: Boolean = false,
 ) {
     /** Stable id of the channel (first link) – used for favorites, recent, locks. */
     val url: String get() = streams.first().url
@@ -33,7 +36,7 @@ data class Channel(
     val normName: String = normalizeName(name)
 
     val primaryCategory: Category
-        get() = listOf(Category.SPORTS, Category.NEWS, Category.MOVIES, Category.DRAMA_BD, Category.DRAMA_IN, Category.DRAMA_PK,
+        get() = listOf(Category.SPORTS, Category.NEWS, Category.MOVIES, Category.SERIES, Category.DRAMA_BD, Category.DRAMA_IN, Category.DRAMA_PK,
                 Category.BANGLADESHI, Category.INDIAN, Category.ENTERTAINMENT)
             .firstOrNull { it in categories } ?: Category.ENTERTAINMENT
 }
