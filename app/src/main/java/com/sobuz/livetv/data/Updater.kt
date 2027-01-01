@@ -22,27 +22,45 @@ class Updater(private val context: Context) {
         if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode.toInt() else @Suppress("DEPRECATION") pi.versionCode
     }.getOrDefault(0)
 
+    /** Tries the GitHub API first, then the plain release page (no API rate limit). */
     suspend fun latest(): Release? = withContext(Dispatchers.IO) {
-        runCatching {
-            val req = Request.Builder()
-                .url("https://api.github.com/repos/$REPO/releases/latest")
-                .header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "AmarLiveTV")
-                .build()
-            Net.client.newCall(req).execute().use { r ->
-                if (!r.isSuccessful) return@runCatching null
-                val o = JSONObject(r.body?.string() ?: return@runCatching null)
-                val tag = o.optString("tag_name")
-                val code = tag.substringAfterLast('.').toIntOrNull() ?: return@runCatching null
-                val assets = o.optJSONArray("assets") ?: return@runCatching null
-                var apk: String? = null
-                for (i in 0 until assets.length()) {
-                    val a = assets.getJSONObject(i)
-                    if (a.optString("name") == com.sobuz.livetv.BuildConfig.APK_NAME) apk = a.optString("browser_download_url")
-                }
-                Release(code, o.optString("name").ifEmpty { tag }, apk ?: return@runCatching null, o.optString("body"))
+        runCatching { latestViaApi() }.getOrNull() ?: runCatching { latestViaRedirect() }.getOrNull()
+    }
+
+    private fun latestViaRedirect(): Release? {
+        val req = Request.Builder()
+            .url("https://github.com/$REPO/releases/latest")
+            .header("User-Agent", "AmarLiveTV")
+            .head()
+            .build()
+        Net.client.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) return null
+            val tag = r.request.url.toString().substringAfterLast("/tag/", "")
+            val code = tag.substringAfterLast('.').toIntOrNull() ?: return null
+            val apk = "https://github.com/$REPO/releases/latest/download/${com.sobuz.livetv.BuildConfig.APK_NAME}"
+            return Release(code, tag, apk, "")
+        }
+    }
+
+    private fun latestViaApi(): Release? {
+        val req = Request.Builder()
+            .url("https://api.github.com/repos/$REPO/releases/latest")
+            .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "AmarLiveTV")
+            .build()
+        Net.client.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) return null
+            val o = JSONObject(r.body?.string() ?: return null)
+            val tag = o.optString("tag_name")
+            val code = tag.substringAfterLast('.').toIntOrNull() ?: return null
+            val assets = o.optJSONArray("assets") ?: return null
+            var apk: String? = null
+            for (i in 0 until assets.length()) {
+                val a = assets.getJSONObject(i)
+                if (a.optString("name") == com.sobuz.livetv.BuildConfig.APK_NAME) apk = a.optString("browser_download_url")
             }
-        }.getOrNull()
+            return Release(code, o.optString("name").ifEmpty { tag }, apk ?: return null, o.optString("body"))
+        }
     }
 
     suspend fun download(url: String, onProgress: (Int) -> Unit): File? = withContext(Dispatchers.IO) {
