@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -87,6 +88,10 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
 
     if (vm.loading && vm.channels.isEmpty()) {
         Splash()
+        return
+    }
+    if (com.sobuz.livetv.BuildConfig.IS_TV) {
+        TvHome(vm)
         return
     }
 
@@ -473,3 +478,128 @@ private fun RailItem(icon: String, label: String, selected: Boolean, onClick: ()
         }
     }
 }
+
+/** TV home: dark side menu, search bar, then rows of channels by category (yellow headings). */
+@Composable
+private fun TvHome(vm: TvViewModel) {
+    val rowCats = listOf(
+        Category.ALL, Category.SPORTS, Category.NEWS, Category.MOVIES, Category.ENTERTAINMENT,
+        Category.DRAMA_BD, Category.BANGLADESHI, Category.INDIAN, Category.DRAMA_IN, Category.DRAMA_PK,
+    )
+    val rows = remember(vm.visibleChannels, vm.favorites, vm.recent) {
+        rowCats.map { it to vm.channelsFor(it).take(15) }.filter { it.second.isNotEmpty() }
+    }
+    Row(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B1A3A), Color(0xFF07080F))))) {
+        TvSideMenu(vm)
+        Column(Modifier.weight(1f).fillMaxSize().padding(start = 24.dp, end = 32.dp, top = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FocusBox(
+                    onClick = { vm.screen = Screen.SEARCH },
+                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier.weight(1f),
+                ) { _ ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)) {
+                        Text(tr("Search channels", "চ্যানেল খুঁজুন"), color = TextSecondary, fontSize = 15.sp)
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                PhoneChip(if (I18n.bangla) "EN" else "বাংলা") { vm.updateBangla(!I18n.bangla) }
+                Spacer(Modifier.width(8.dp))
+                PhoneChip("⟳") { vm.reload() }
+            }
+            Spacer(Modifier.height(14.dp))
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(bottom = 24.dp),
+            ) {
+                items(rows, key = { it.first.name }) { (cat, list) ->
+                    TvRowSection(
+                        title = if (cat == Category.ALL) tr("Latest channel", "সর্বশেষ চ্যানেল") else cat.title,
+                        list = list,
+                        onOpen = { ch -> vm.open(cat, ch) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvSideMenu(vm: TvViewModel) {
+    Column(
+        Modifier
+            .width(210.dp)
+            .fillMaxHeight()
+            .background(Color(0xFF0A0E1C))
+            .padding(vertical = 18.dp, horizontal = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        AmarLogo(Modifier.height(64.dp))
+        Spacer(Modifier.height(24.dp))
+        TvMenuItem("🏠", tr("Home", "হোম"), true) { vm.screen = Screen.HOME; vm.homeCategory = Category.ALL }
+        TvMenuItem("★", tr("Favorites", "প্রিয়"), false) { vm.screen = Screen.HOME; vm.homeCategory = Category.FAVORITES }
+        TvMenuItem("📅", tr("Guide", "গাইড"), false) { vm.screen = Screen.GUIDE }
+        TvMenuItem("🔍", tr("Search", "খুঁজুন"), false) { vm.screen = Screen.SEARCH }
+        TvMenuItem("⚙", tr("Settings", "সেটিংস"), false) { vm.screen = Screen.SETTINGS }
+    }
+}
+
+@Composable
+private fun TvMenuItem(icon: String, label: String, selected: Boolean, onClick: () -> Unit) {
+    FocusBox(
+        onClick = onClick,
+        focusedScale = 1.04f,
+        selected = selected,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+    ) { _ ->
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(icon, fontSize = 18.sp)
+            Spacer(Modifier.width(14.dp))
+            Text(
+                label, fontSize = 17.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) TextPrimary else TextSecondary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TvRowSection(title: String, list: List<Channel>, onOpen: (Channel) -> Unit) {
+    Column {
+        Text(title.uppercase(), color = Gold, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(end = 8.dp)) {
+            items(list, key = { it.key }) { ch ->
+                FocusBox(
+                    onClick = { onOpen(ch) },
+                    focusedScale = 1.06f,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.width(190.dp),
+                ) { focused ->
+                    Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            Modifier.fillMaxWidth().aspectRatio(16f / 10f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color.White)
+                                .padding(12.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            ChannelLogo(ch.name, ch.logo, 40.dp, Modifier.fillMaxSize())
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            ch.name, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            color = if (focused) Accent else TextPrimary, textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
