@@ -104,6 +104,10 @@ fun FocusBox(
     var m = modifier.graphicsLayer { scaleX = scale; scaleY = scale }
     if (focused && !lite) m = m.shadow(14.dp, shape, ambientColor = Color.White, spotColor = Color.White)
     m = m.clip(shape).background(bg)
+    if (!focused && !selected) {
+        m = m.background(Brush.verticalGradient(listOf(GlassTop, GlassBottom)))
+            .border(1.dp, GlassEdge, shape)
+    }
     m = when {
         focused -> m.border(2.dp, TextPrimary.copy(alpha = 0.85f), shape)
         selected -> m.border(1.dp, TextSecondary.copy(alpha = 0.45f), shape)

@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -531,7 +532,8 @@ private fun TvSideMenu(vm: TvViewModel) {
         Modifier
             .width(168.dp)
             .fillMaxHeight()
-            .background(Brush.verticalGradient(listOf(Color(0xFF0D2A1D), Color(0xFF05110B))))
+            .background(Brush.verticalGradient(listOf(Color(0xE60D2A1D), Color(0xF205110B))))
+            .border(1.dp, GlassEdge, RoundedCornerShape(topEnd = 0.dp, bottomEnd = 0.dp))
             .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 18.dp),
     ) {
         AmarLogo(Modifier.height(44.dp))
