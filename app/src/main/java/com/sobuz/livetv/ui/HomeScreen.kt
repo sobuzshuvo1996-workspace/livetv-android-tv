@@ -1,5 +1,6 @@
 package com.sobuz.livetv.ui
 
+import androidx.compose.foundation.layout.weight
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
@@ -515,19 +516,27 @@ private fun TvHome(vm: TvViewModel) {
 private fun TvSideMenu(vm: TvViewModel) {
     Column(
         Modifier
-            .width(210.dp)
+            .width(220.dp)
             .fillMaxHeight()
-            .background(Color(0xFF0A0E1C))
-            .padding(vertical = 18.dp, horizontal = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .background(Brush.verticalGradient(listOf(Color(0xFF0D2A1D), Color(0xFF05110B))))
+            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 18.dp),
     ) {
-        AmarLogo(Modifier.height(64.dp))
-        Spacer(Modifier.height(24.dp))
+        AmarLogo(Modifier.height(44.dp))
+        Spacer(Modifier.height(28.dp))
+        Text(
+            tr("MENU", "মেনু"), fontSize = 11.sp, color = TextSecondary,
+            letterSpacing = 1.5.sp, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+        )
         TvMenuItem(Icons.Filled.Home, tr("Home", "হোম"), true) { vm.screen = Screen.HOME; vm.homeCategory = Category.ALL }
         TvMenuItem(Icons.Filled.Star, tr("Favorites", "প্রিয়"), false) { vm.screen = Screen.HOME; vm.homeCategory = Category.FAVORITES }
         TvMenuItem(Icons.Filled.List, tr("Guide", "গাইড"), false) { vm.screen = Screen.GUIDE }
         TvMenuItem(Icons.Filled.Search, tr("Search", "খুঁজুন"), false) { vm.screen = Screen.SEARCH }
         TvMenuItem(Icons.Filled.Settings, tr("Settings", "সেটিংস"), false) { vm.screen = Screen.SETTINGS }
+        Spacer(Modifier.weight(1f))
+        Text(
+            "Amar Live TV  ·  v${com.sobuz.livetv.BuildConfig.VERSION_NAME}",
+            fontSize = 11.sp, color = TextSecondary.copy(alpha = 0.7f), modifier = Modifier.padding(start = 4.dp),
+        )
     }
 }
 
@@ -535,21 +544,30 @@ private fun TvSideMenu(vm: TvViewModel) {
 private fun TvMenuItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
     FocusBox(
         onClick = onClick,
-        focusedScale = 1.04f,
+        focusedScale = 1.03f,
         selected = selected,
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
-    ) { _ ->
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+    ) { focused ->
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription = null, tint = if (selected) Accent else TextSecondary, modifier = Modifier.size(24.dp))
+            Box(
+                Modifier.width(3.dp).height(22.dp).clip(RoundedCornerShape(2.dp))
+                    .background(if (selected) Accent else Color.Transparent),
+            )
+            Spacer(Modifier.width(12.dp))
+            Icon(
+                icon, contentDescription = null,
+                tint = if (selected || focused) Accent else TextSecondary,
+                modifier = Modifier.size(22.dp),
+            )
             Spacer(Modifier.width(14.dp))
             Text(
-                label, fontSize = 17.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) TextPrimary else TextSecondary,
+                label, fontSize = 16.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (selected || focused) TextPrimary else TextSecondary,
             )
         }
     }
