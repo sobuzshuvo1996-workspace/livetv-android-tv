@@ -529,7 +529,7 @@ private fun TvHome(vm: TvViewModel) {
 private fun TvSideMenu(vm: TvViewModel) {
     Column(
         Modifier
-            .width(220.dp)
+            .width(168.dp)
             .fillMaxHeight()
             .background(Brush.verticalGradient(listOf(Color(0xFF0D2A1D), Color(0xFF05110B))))
             .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 18.dp),
