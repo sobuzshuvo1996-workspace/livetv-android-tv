@@ -136,7 +136,7 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
             }
     ) {
         Row(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF5A1634), Bg, Bg)))) {
-        SideRail(vm)
+        if (com.sobuz.livetv.BuildConfig.IS_TV) SideRail(vm)
         Column(
             Modifier
                 .weight(1f)
@@ -324,6 +324,7 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                     }
                 }
             }
+            if (!com.sobuz.livetv.BuildConfig.IS_TV) PhoneBottomBar(vm)
         }
         }
 
@@ -405,6 +406,36 @@ private fun statusText(vm: TvViewModel): String {
 private fun PhoneChip(label: String, onClick: () -> Unit) {
     FocusBox(onClick = onClick, focusedScale = 1.04f) {
         Text(label, Modifier.padding(horizontal = 12.dp, vertical = 6.dp), color = TextPrimary, fontSize = 13.sp)
+    }
+}
+
+/** Phone navigation bar at the bottom: Home, Guide, Search, Favorites, Settings. */
+@Composable
+private fun PhoneBottomBar(vm: TvViewModel) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color(0x66000000))
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        PhoneNavItem("🏠", tr("Home", "হোম"), Modifier.weight(1f), true) { vm.screen = Screen.HOME }
+        PhoneNavItem("📅", tr("Guide", "গাইড"), Modifier.weight(1f), false) { vm.screen = Screen.GUIDE }
+        PhoneNavItem("🔍", tr("Search", "খুঁজুন"), Modifier.weight(1f), false) { vm.screen = Screen.SEARCH }
+        PhoneNavItem("★", tr("Favorites", "প্রিয়"), Modifier.weight(1f), false) { vm.homeCategory = Category.FAVORITES }
+        PhoneNavItem("⚙", tr("Settings", "সেটিংস"), Modifier.weight(1f), false) { vm.screen = Screen.SETTINGS }
+    }
+}
+
+@Composable
+private fun PhoneNavItem(icon: String, label: String, modifier: Modifier, selected: Boolean, onClick: () -> Unit) {
+    FocusBox(onClick = onClick, focusedScale = 1.04f, selected = selected, shape = RoundedCornerShape(14.dp), modifier = modifier) {
+        Column(Modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(icon, fontSize = 18.sp)
+            Text(label, fontSize = 11.sp, color = if (selected) TextPrimary else TextSecondary)
+        }
     }
 }
 
