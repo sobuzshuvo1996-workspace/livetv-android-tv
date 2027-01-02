@@ -384,7 +384,7 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
                 painter = painterResource(R.drawable.amar_tv_logo),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.width(if (LocalConfiguration.current.screenWidthDp < 760) 96.dp else 140.dp).alpha(0.55f),
+                modifier = Modifier.width(if (LocalConfiguration.current.screenWidthDp < 760) 96.dp else 140.dp).alpha(0.85f),
             )
         }
 

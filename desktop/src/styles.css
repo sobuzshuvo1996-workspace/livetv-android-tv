@@ -101,7 +101,7 @@ video#video.fill { object-fit: fill; } video#video.zoom { object-fit: cover; }
 .pcard { background: #0b1c13; border-radius: 16px; padding: 22px 32px; text-align: center; }
 .pcard .big { font-size: 34px; } .pcard .t { font-size: 20px; font-weight: 600; } .pcard .s { color: var(--t2); font-size: 15px; }
 .stext { margin-top: 14px; background: rgba(0,0,0,.6); border-radius: 8px; padding: 8px 16px; font-size: 15px; }
-#watermark { position: absolute; right: 28px; top: 22px; bottom: auto; width: 92px; opacity: .42; pointer-events: none; transition: opacity .4s; }
+#watermark { position: absolute; right: 28px; top: 22px; bottom: auto; width: 92px; opacity: .85; pointer-events: none; transition: opacity .4s; }
 #watermark.h { opacity: 0; }
 #banner { position: absolute; left: 0; right: 0; bottom: 0; padding: 120px 48px 30px; background: linear-gradient(transparent, rgba(0,0,0,.92) 60%); pointer-events: none; }
 .live-chip { background: var(--red); color: #fff; font-weight: 700; font-size: 12px; padding: 3px 9px; border-radius: 6px; letter-spacing: .5px; }
