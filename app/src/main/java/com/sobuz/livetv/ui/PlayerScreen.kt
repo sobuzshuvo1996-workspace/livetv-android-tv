@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Pause
@@ -538,14 +539,14 @@ private fun ChannelBanner(vm: TvViewModel, controller: PlayerController, channel
     val (now, next) = remember(channel, vm.epg, tick / 30) { vm.programmesFor(channel).nowAndNext() }
     val prevName = vm.neighbour(-1)?.name
     val nextName = vm.neighbour(+1)?.name
+    val fmt = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
 
+    // Bottom overlay on a soft fade, laid out like the reference: info left, controls centred, actions right.
     Column(
         Modifier
-            .padding(start = 32.dp, end = 32.dp, bottom = 30.dp)
-            .widthIn(max = 1000.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(Brush.horizontalGradient(listOf(Color(0xF00B1C13), Color(0xE005110B))))
-            .padding(horizontal = 24.dp, vertical = 14.dp),
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xF005110B))))
+            .padding(start = 48.dp, end = 48.dp, top = 120.dp, bottom = 34.dp),
     ) {
         if (digits.isNotEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -556,55 +557,73 @@ private fun ChannelBanner(vm: TvViewModel, controller: PlayerController, channel
         }
         if (channel == null) return@Column
         val numText = if (vm.playCategory == Category.FAVORITES) "%d".format(vm.playIndex + 1) else "%03d".format(channel.number)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(numText, color = Accent, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.width(16.dp))
-            ChannelLogo(channel.name, channel.logo, 40.dp, Modifier.size(width = 64.dp, height = 44.dp))
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f, fill = false)) {
+
+        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(channel.name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (vm.isFavorite(channel)) Icon(Icons.Filled.Star, contentDescription = null, tint = Gold, modifier = Modifier.size(20.dp))
+                    LiveChip(behind)
+                    Spacer(Modifier.width(10.dp))
+                    Text(numText, color = TextSecondary, fontSize = 13.sp)
                 }
-                Text("${channel.categoryText()}   ·   ${vm.playIndex + 1} / ${vm.playList.size}",
-                    color = TextSecondary, fontSize = 13.sp, maxLines = 1)
+                Spacer(Modifier.height(10.dp))
+                Text(channel.name, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(now?.title ?: channel.categoryText(), color = Color.White.copy(alpha = 0.88f), fontSize = 16.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (now != null) {
+                    Text("${fmt.format(java.util.Date(now.start))} – ${fmt.format(java.util.Date(now.stop))}",
+                        color = TextSecondary, fontSize = 13.sp, maxLines = 1)
+                }
             }
-            Spacer(Modifier.width(18.dp))
-            if (behind > 3000) {
-                Text("−" + mmss(behind), color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            } else {
-                Box(Modifier.size(9.dp).clip(CircleShape).background(LiveRed))
-                Text(" LIVE", color = LiveRed, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.width(18.dp))
             ClockText(fontSize = 18)
         }
-        if (now != null || next != null) {
-            Spacer(Modifier.height(8.dp))
-            EpgLine(now, next)
+        if (next != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(tr("Next: ", "এরপর: ") + next.title, color = TextSecondary, fontSize = 13.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
         }
-        Spacer(Modifier.height(12.dp))
-        // Control bar: previous / play-pause / next, with favourite and options. Remote keys do the real work;
-        // this row shows what each key does and the current state.
+        Spacer(Modifier.height(18.dp))
+        // Remote keys do the real work; these show what each key does and the current state.
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(prevName?.let { "◀ $it" } ?: "", color = TextSecondary, fontSize = 13.sp, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            ControlIcon(Icons.Filled.SkipPrevious, "${tr("Previous", "আগের")}")
-            Spacer(Modifier.width(10.dp))
-            ControlIcon(if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (paused) tr("Play", "চালান") else tr("Pause", "থামান"), big = true)
-            Spacer(Modifier.width(10.dp))
-            ControlIcon(Icons.Filled.SkipNext, tr("Next", "পরের"))
-            Spacer(Modifier.width(18.dp))
-            ControlIcon(Icons.Filled.Star, tr("Favourite", "ফেভারিট"), tint = if (vm.isFavorite(channel)) Gold else Color.White)
-            Spacer(Modifier.width(10.dp))
-            ControlIcon(Icons.Filled.Settings, tr("Options", "অপশন"))
-            Text((nextName?.let { "$it ▶" } ?: ""), color = TextSecondary, fontSize = 13.sp, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Text(prevName?.let { "◀ $it" } ?: "", color = TextSecondary, fontSize = 12.sp, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ControlIcon(Icons.Filled.SkipPrevious, tr("Previous", "আগের"))
+                Spacer(Modifier.width(14.dp))
+                ControlIcon(if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                    if (paused) tr("Play", "চালান") else tr("Pause", "থামান"), big = true)
+                Spacer(Modifier.width(14.dp))
+                ControlIcon(Icons.Filled.SkipNext, tr("Next", "পরের"))
+            }
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                ControlIcon(Icons.Filled.Subtitles, tr("Subtitles", "সাবটাইটেল"))
+                Spacer(Modifier.width(10.dp))
+                ControlIcon(Icons.Filled.Star, tr("Favourite", "ফেভারিট"), tint = if (vm.isFavorite(channel)) Gold else Color.White)
+                Spacer(Modifier.width(10.dp))
+                ControlIcon(Icons.Filled.Settings, tr("Options", "অপশন"))
+            }
         }
-        Spacer(Modifier.height(6.dp))
-        Text(tr("OK list  ·  hold OK options", "OK তালিকা  ·  OK চেপে ধরুন: অপশন"),
-            color = TextSecondary.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth()) {
+            Text(nextName?.let { "$it ▶" } ?: "", color = TextSecondary, fontSize = 12.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(tr("OK list  ·  hold OK options", "OK তালিকা  ·  OK চেপে ধরুন: অপশন"),
+                color = TextSecondary.copy(alpha = 0.7f), fontSize = 12.sp, textAlign = TextAlign.Center)
+            Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun LiveChip(behind: Long) {
+    if (behind > 3000) {
+        Text("−" + mmss(behind), color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xFF3A3000)).padding(horizontal = 8.dp, vertical = 3.dp))
+    } else {
+        Text("LIVE", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(LiveRed).padding(horizontal = 8.dp, vertical = 3.dp))
     }
 }
 
@@ -612,7 +631,7 @@ private fun ChannelBanner(vm: TvViewModel, controller: PlayerController, channel
 private fun ControlIcon(icon: ImageVector, label: String, big: Boolean = false, tint: Color = Color.White) {
     val size = if (big) 52.dp else 42.dp
     Box(
-        Modifier.size(size).clip(CircleShape).background(Color(0x33FFFFFF)),
+        Modifier.size(size).clip(CircleShape).background(Color(0xFF17352A)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(if (big) 28.dp else 22.dp))

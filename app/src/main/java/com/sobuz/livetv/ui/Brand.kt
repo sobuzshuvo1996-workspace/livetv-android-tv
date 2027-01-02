@@ -199,10 +199,11 @@ fun IntroScreen(withSound: Boolean, onFinish: () -> Unit) {
             .focusable()
             .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyUp) finish(); true }
             .pointerInput(Unit) { detectTapGestures { finish() } }
+            .graphicsLayer { val z = 1f + 0.06f * (1f - out); scaleX = z; scaleY = z }
             .alpha(out),
         contentAlignment = Alignment.Center,
     ) {
-        // background: deep green radial light that brightens on the hit
+        // background: deep green radial light, two slow drifting glows, and a warm spot on the hit
         Canvas(Modifier.fillMaxSize()) {
             drawRect(
                 Brush.radialGradient(
@@ -210,6 +211,18 @@ fun IntroScreen(withSound: Boolean, onFinish: () -> Unit) {
                     center = Offset(size.width * 0.5f, size.height * 0.42f),
                     radius = size.maxDimension * (0.55f + 0.1f * glow),
                 )
+            )
+            val drift = kotlin.math.sin(t * 1.1f)
+            val driftB = kotlin.math.cos(t * 0.8f)
+            drawCircle(
+                Brush.radialGradient(listOf(Color(0xFF2BD17E).copy(alpha = 0.16f * bgIn), Color.Transparent)),
+                radius = size.minDimension * 0.5f,
+                center = Offset(size.width * (0.3f + 0.05f * drift), size.height * (0.35f + 0.04f * driftB)),
+            )
+            drawCircle(
+                Brush.radialGradient(listOf(Color(0xFF7CF0B0).copy(alpha = 0.10f * bgIn), Color.Transparent)),
+                radius = size.minDimension * 0.4f,
+                center = Offset(size.width * (0.7f - 0.05f * driftB), size.height * (0.7f + 0.04f * drift)),
             )
             if (glow > 0f) drawCircle(
                 Brush.radialGradient(
@@ -244,6 +257,10 @@ fun IntroScreen(withSound: Boolean, onFinish: () -> Unit) {
                 fontSize = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 2.sp,
             )
         }
+        CreditLine(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp).alpha(tagline),
+            size = 12,
+        )
         // slim progress line along the bottom; fills over the same 3.3 s as the animation
         Box(
             Modifier

@@ -18,6 +18,7 @@ import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -312,10 +313,20 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                                     Text("%d".format(index + 1), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                                         modifier = Modifier.width(34.dp))
                                 }
-                                ChannelLogo(ch.name, ch.logo, size = 56.dp)
+                                Box(
+                                    Modifier.width(92.dp).height(60.dp).clip(RoundedCornerShape(10.dp))
+                                        .background(Color(0xFF0B1F15)),
+                                    contentAlignment = Alignment.Center,
+                                ) { ChannelLogo(ch.name, ch.logo, size = 44.dp) }
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(ch.name, color = TextPrimary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(ch.name, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Spacer(Modifier.height(4.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        if (ch.name.contains("HD", true)) ChannelBadge("HD")
+                                        if (nowTitle != null) { Spacer(Modifier.width(6.dp)); ChannelBadge("EPG") }
+                                    }
                                     Text(nowTitle ?: ch.group.ifBlank { " " }, color = TextSecondary, fontSize = 12.sp,
                                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
@@ -384,11 +395,14 @@ private fun UpdateDialog(vm: TvViewModel, name: String) {
 
 @Composable
 private fun Splash() {
+    // Fades in softly, then the spinner keeps the loading state visible.
+    val reveal = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) { reveal.animateTo(1f, androidx.compose.animation.core.tween(800)) }
     Box(
         Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0xFF0E3A27), Bg))),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.alpha(reveal.value)) {
             AmarLogo(Modifier.width(360.dp))
             Spacer(Modifier.height(8.dp))
             Text("Bangla • India • Sports • News", fontSize = 16.sp, color = TextSecondary)
@@ -652,6 +666,13 @@ private fun PhoneIconChip(icon: ImageVector, onClick: () -> Unit) {
  * for the focused channel. Uses only our own categories, logos and EPG (no brand art).
  */
 @Composable
+private fun ChannelBadge(text: String) {
+    Text(
+        text, color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.border(1.dp, CardEdge, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
+    )
+}
+
 private fun TvLiveHome(vm: TvViewModel) {
     val cats = remember(vm.counts) {
         listOf(Category.ALL, Category.FAVORITES, Category.SPORTS, Category.NEWS, Category.MOVIES, Category.SERIES,
@@ -725,14 +746,27 @@ private fun TvLiveHome(vm: TvViewModel) {
                         modifier = Modifier.fillMaxWidth(),
                     ) { _ ->
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                            Modifier.fillMaxWidth().height(96.dp).padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            ChannelLogo(ch.name, ch.logo, size = 64.dp)
-                            Spacer(Modifier.width(14.dp))
+                            // Logo tile on a dark square, like the reference
+                            Box(
+                                Modifier.width(132.dp).fillMaxHeight().clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xFF0B1F15)),
+                                contentAlignment = Alignment.Center,
+                            ) { ChannelLogo(ch.name, ch.logo, size = 64.dp) }
+                            Spacer(Modifier.width(18.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(ch.name, color = TextPrimary, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(nowTitle ?: ch.group.ifBlank { " " }, color = TextSecondary, fontSize = 12.sp,
+                                Text(ch.name, color = TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Spacer(Modifier.height(6.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (ch.name.contains("4K", true)) ChannelBadge("4K")
+                                    if (ch.name.contains("HD", true)) { Spacer(Modifier.width(6.dp)); ChannelBadge("HD") }
+                                    if (nowTitle != null) { Spacer(Modifier.width(6.dp)); ChannelBadge("EPG") }
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                Text(nowTitle ?: ch.group.ifBlank { " " }, color = TextSecondary, fontSize = 13.sp,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             if (ch.url in vm.favorites) {
@@ -764,20 +798,23 @@ private fun TvLiveHome(vm: TvViewModel) {
                 val now = remember(shown) { System.currentTimeMillis() }
                 val (cur, next) = vm.programmesFor(shown).nowAndNext()
                 Box(
-                    Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(18.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xFF1E4D3A), CardBg)))
-                        .border(1.dp, CardEdge, RoundedCornerShape(18.dp)),
+                    Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(18.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF1E4D3A), Color(0xFF0B1F15)))),
                     contentAlignment = Alignment.Center,
                 ) {
                     ChannelLogo(shown.name, shown.logo, size = 150.dp)
                 }
                 Spacer(Modifier.height(18.dp))
-                Text(tr("NOW PLAYING", "এখন চলছে"), color = Accent, fontSize = 12.sp, letterSpacing = 1.2.sp)
-                Text(shown.name, color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
+                Text(tr("Now Playing", "এখন চলছে"), color = TextSecondary, fontSize = 13.sp)
+                Text(cur?.title ?: shown.name, color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(6.dp))
-                Text(cur?.title ?: tr("No programme info", "অনুষ্ঠানের তথ্য নেই"), color = TextPrimary, fontSize = 16.sp,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (!cur?.desc.isNullOrBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(cur!!.desc!!, color = TextSecondary, fontSize = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                } else {
+                    Spacer(Modifier.height(6.dp))
+                    Text(shown.name, color = TextSecondary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 if (cur != null) {
                     val total = (cur.stop - cur.start).coerceAtLeast(1L)
                     val frac = ((now - cur.start).toFloat() / total).coerceIn(0f, 1f)

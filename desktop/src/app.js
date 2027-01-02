@@ -291,6 +291,7 @@ function renderHero(ch) {
   hi.innerHTML = `
     <div class="h-cats">${esc(catText(ch))}</div>
     <div class="h-name">${esc(ch.name)}</div>
+    <div class="h-label">${esc(tr('Now Playing', 'এখন চলছে'))}</div>
     <div class="h-now">${esc(now ? now.title : tr('Live now', 'এখন লাইভ'))}</div>
     ${next ? `<div class="h-next">${esc(tr('Next: ', 'পরে: ') + next.title)}</div>` : ''}
     <div class="h-hint">${esc(tr('Enter to watch · arrows to browse', 'দেখতে Enter · ব্রাউজ করতে তীর চিহ্ন'))}</div>`;
@@ -298,6 +299,8 @@ function renderHero(ch) {
 
 function rowHTML(c, cat) {
   const [now] = nowNext(S.epg[c.id]);
+  const badges = [/4K/i.test(c.name) && '4K', /\bHD\b/i.test(c.name) && 'HD', now && 'EPG'].filter(Boolean)
+    .map(b => `<span class="badge">${b}</span>`).join('');
   const off = isOff(c);
   const fav = Prefs.get('favorites').includes(c.id);
   const logo = c.logo
@@ -307,6 +310,7 @@ function rowHTML(c, cat) {
     <div class="ch-logo">${logo}</div>
     <div class="ch-text">
       <div class="ch-name">${esc(c.name)}</div>
+      <div class="ch-badges">${badges}</div>
       <div class="ch-now">${esc(now ? now.title : catText(c).split(' · ')[0])}</div>
     </div>
     ${fav ? '<span class="c-star">★</span>' : ''}
@@ -432,12 +436,21 @@ function showBanner(ms = 3500) {
   if (!ch) return;
   const b = $('#banner');
   const [now, next] = nowNext(S.epg[ch.id]);
+  const fmt = (t) => new Date(t).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const time = now ? `${fmt(now.start)} – ${fmt(now.stop)}` : '';
   b.innerHTML = `
-    <div class="b-num">${ch.number}</div>
-    ${ch.logo ? `<img class="b-logo" src="${esc(ch.logo)}" alt="">` : ''}
-    <div class="b-row"><div class="b-name">${esc(ch.name)}</div><span class="live-chip">${esc(tr('LIVE', 'লাইভ'))}</span></div>
-    <div class="b-epg">${esc(now ? now.title : '')}${next ? ' · ' + esc(tr('Next', 'পরে')) + ': ' + esc(next.title) : ''}</div>
-    <div class="b-behind">${esc(catText(ch))}</div>`;
+    <div class="b-top">
+      <span class="live-chip">${esc(tr('LIVE', 'লাইভ'))}</span>
+      <span class="b-num">${ch.number}</span>
+    </div>
+    <div class="b-name">${esc(ch.name)}</div>
+    <div class="b-prog">${esc(now ? now.title : tr('No programme info', 'অনুষ্ঠানের তথ্য নেই'))}</div>
+    <div class="b-time">${esc(time)}</div>
+    <div class="b-bottom">
+      <span class="b-left">${esc(next ? tr('Next: ', 'পরে: ') + next.title : '')}</span>
+      <span class="b-ctrl"><b>◀◀</b><b class="big">❚❚</b><b>▶▶</b></span>
+      <span class="b-right"><b>CC</b><b class="${Prefs.get('favorites').includes(ch.id) ? 'gold' : ''}">★</b><b>⚙</b></span>
+    </div>`;
   b.classList.remove('hidden');
   clearTimeout(S.bannerTimer);
   S.bannerTimer = setTimeout(() => b.classList.add('hidden'), ms);
