@@ -12,7 +12,7 @@ const S = {
   screen: 'intro',
   channels: [], byId: new Map(), epg: {}, dead: new Set(), epgUrls: [],
   list: [], cur: null, curIdx: 0, lastDir: 1, skipCount: 0, playCat: 'ALL', heroCh: null,
-  focus: { r: 1, c: 0 }, query: '', setIdx: 0,
+  focus: { z: 'list', i: 0 }, body: 'list', cat: 'ALL', query: '', setIdx: 0,
   zapDigits: '', zapTimer: null, bannerTimer: null, ctrlTimer: null, toastTimer: null,
   drawerOpen: false, drawerCat: 'ALL', drawerList: [], drawerFocus: 0, mgCat: 'ALL', mgIdx: 0,
   sleepMin: 0, sleepAt: 0, lastActivity: Date.now(), manualCheck: false, updateReady: false,
@@ -78,7 +78,7 @@ function applyAspect() {
 function showScreen(name) {
   const prev = S.screen;
   if (prev === 'player' && name !== 'player') Main.stop();
-  if (prev === 'home' && name !== 'home') { clearTimeout(previewT); Preview.stop(); }
+  if (prev === 'home' && name !== 'home') { clearTimeout(previewT); Preview.stop(); $('#heroVideoHost').classList.remove('on'); }
   S.screen = name;
   ['home', 'player', 'settings', 'manage'].forEach(id => $('#' + id).classList.toggle('hidden', id !== name));
   if (name === 'settings') renderSettings();
@@ -210,25 +210,30 @@ async function loadEpg() {
 }
 
 // ---------- home ----------
-const homeGrid = () => [
-  [$('#search'), $('#btnLang'), $('#btnRefresh'), $('#btnSettings')],
-  ...$$('#rows .row').map(r => $$('.card', r)),
-];
-const currentEl = () => (homeGrid()[S.focus.r] || [])[S.focus.c] || null;
+// Three zones: the top bar, the category rail (left) and the channel list (middle).
+// The right-hand preview follows whichever channel has focus.
+const TOP_IDS = ['search', 'btnLang', 'btnRefresh', 'btnSettings'];
+const itemsOf = (z) => z === 'top' ? TOP_IDS.map(id => document.getElementById(id))
+  : z === 'rail' ? $$('#rail .cat') : $$('#list .ch');
+const currentEl = () => itemsOf(S.focus.z)[S.focus.i] || null;
+const catIndex = () => Math.max(0, CATS.findIndex(c => c.id === S.cat));
 
 function markFocus(el) {
   $$('.f').forEach(x => x.classList.remove('f'));
   if (el) { el.classList.add('f'); el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 }
 
-function focusHome(r, c, quiet) {
-  const g = homeGrid();
-  r = clamp(r, 0, g.length - 1);
-  c = clamp(c, 0, g[r].length - 1);
-  S.focus = { r, c };
-  const el = g[r][c];
+// Call with no arguments to keep the current focus (used after a re-render).
+function focusHome(z, i, quiet) {
+  if (!z) { z = S.focus.z; i = S.focus.i; }
+  let els = itemsOf(z);
+  if (!els.length) { z = 'top'; i = 0; els = itemsOf(z); }
+  i = clamp(i ?? 0, 0, els.length - 1);
+  S.focus = { z, i };
+  if (z !== 'top') S.body = z;
+  const el = els[i];
   markFocus(el);
-  if (el && el.classList.contains('card')) {
+  if (el && el.classList.contains('ch')) {
     const ch = S.byId.get(el.dataset.id);
     renderHero(ch);
     if (!quiet) schedulePreview(ch);
@@ -236,28 +241,43 @@ function focusHome(r, c, quiet) {
 }
 
 function homeMove(dr, dc) {
-  const g = homeGrid();
-  const r = clamp(S.focus.r + dr, 0, g.length - 1);
-  const c = dc ? clamp(S.focus.c + dc, 0, g[r].length - 1) : Math.min(S.focus.c, g[r].length - 1);
-  focusHome(r, c);
+  const { z, i } = S.focus;
+  if (z === 'top') {
+    if (dc) return focusHome('top', clamp(i + dc, 0, TOP_IDS.length - 1));
+    if (dr > 0) return focusHome(S.body || 'list', 0);
+    return;
+  }
+  if (dc > 0 && z === 'rail') return focusHome('list', 0);
+  if (dc < 0 && z === 'list') return focusHome('rail', catIndex());
+  if (dc) return;
+  if (dr < 0 && i === 0) return focusHome('top', 0);
+  focusHome(z, i + dr);
 }
 
 function focusEl(el) {
-  const g = homeGrid();
-  for (let r = 0; r < g.length; r++) {
-    const c = g[r].indexOf(el);
-    if (c >= 0) return focusHome(r, c);
+  for (const z of ['top', 'rail', 'list']) {
+    const i = itemsOf(z).indexOf(el);
+    if (i >= 0) return focusHome(z, i);
   }
 }
 
 function focusCardById(id) {
-  const el = $$('#rows .card').find(c => c.dataset.id === id);
-  if (el) focusEl(el); else focusHome(1, 0);
+  const find = () => $$('#list .ch').find(c => c.dataset.id === id);
+  let el = find();
+  if (!el) { S.cat = 'ALL'; renderHome(); el = find(); }
+  if (el) focusEl(el); else focusHome('list', 0);
+}
+
+function pickCat(id) {
+  S.cat = id;
+  renderHome();
+  focusHome('list', 0, true);
 }
 
 let previewT = null;
 function schedulePreview(ch) {
   clearTimeout(previewT);
+  $('#heroVideoHost').classList.remove('on');
   if (!ch || !Prefs.get('preview')) { Preview.stop(); return; }
   previewT = setTimeout(() => Preview.load(orderedStreams(ch)), 650);
 }
@@ -272,48 +292,44 @@ function renderHero(ch) {
     <div class="h-cats">${esc(catText(ch))}</div>
     <div class="h-name">${esc(ch.name)}</div>
     <div class="h-now">${esc(now ? now.title : tr('Live now', 'এখন লাইভ'))}</div>
-    <div class="h-next">${next ? esc(tr('Next: ', 'পরে: ') + next.title) : ''}</div>
+    ${next ? `<div class="h-next">${esc(tr('Next: ', 'পরে: ') + next.title)}</div>` : ''}
     <div class="h-hint">${esc(tr('Enter to watch · arrows to browse', 'দেখতে Enter · ব্রাউজ করতে তীর চিহ্ন'))}</div>`;
 }
 
-function cardHTML(c, cat) {
+function rowHTML(c, cat) {
   const [now] = nowNext(S.epg[c.id]);
   const off = isOff(c);
   const fav = Prefs.get('favorites').includes(c.id);
   const logo = c.logo
     ? `<img src="${esc(c.logo)}" alt="" onerror="this.remove()">`
     : `<span class="initial" style="background:hsl(${hueOf(c.name)} 45% 28%)">${esc(c.name.slice(0, 1).toUpperCase())}</span>`;
-  return `<div class="card${off ? ' off' : ''}" data-id="${esc(c.id)}" data-cat="${esc(cat)}">
+  return `<div class="ch${off ? ' off' : ''}" data-id="${esc(c.id)}" data-cat="${esc(cat)}">
+    <div class="ch-logo">${logo}</div>
+    <div class="ch-text">
+      <div class="ch-name">${esc(c.name)}</div>
+      <div class="ch-now">${esc(now ? now.title : catText(c).split(' · ')[0])}</div>
+    </div>
     ${fav ? '<span class="c-star">★</span>' : ''}
-    <div class="logo">${logo}</div>
-    <div class="c-name">${esc(c.name)}</div>
-    <div class="c-sub">${esc(now ? now.title : catText(c).split(' · ')[0])}</div>
   </div>`;
 }
 
 function renderHome() {
   const q = S.query.trim().toLowerCase();
-  const rows = [];
+  $('#rail').innerHTML = CATS.map(c =>
+    `<button class="cat${!q && c.id === S.cat ? ' sel' : ''}" data-cat="${c.id}"><span>${esc(tr(c.en, c.bn))}</span><b>${visible(c.id).length}</b></button>`).join('');
+  let list, cat;
   if (q) {
     const key = normName(q);
-    const hits = S.channels.filter(c => c.name.toLowerCase().includes(q) || (key && c.norm.includes(key)));
-    rows.push({ id: 'SEARCH', title: tr(`Results for "${S.query}"`, `ফলাফল "${S.query}"`), list: hits });
+    list = S.channels.filter(c => c.name.toLowerCase().includes(q) || (key && c.norm.includes(key)));
+    cat = 'SEARCH';
   } else {
-    const fav = favList(), rec = recentList();
-    if (fav.length) rows.push({ id: 'FAVORITES', title: catTitle('FAVORITES'), list: fav });
-    if (rec.length) rows.push({ id: 'RECENT', title: catTitle('RECENT'), list: rec });
-    CATS.filter(c => !c.special).forEach(c => {
-      const list = visible(c.id);
-      if (list.length) rows.push({ id: c.id, title: catTitle(c.id), list });
-    });
+    list = visible(S.cat);
+    cat = S.cat;
   }
-  $('#rows').innerHTML = rows.length
-    ? rows.map(r => `<section class="row">
-        <div class="row-title">${esc(r.title)} <span class="c-sub">${r.list.length}</span></div>
-        <div class="hlist">${r.list.slice(0, 150).map(c => cardHTML(c, r.id)).join('')}</div>
-      </section>`).join('')
-    : `<div class="row-title">${esc(tr('No channels yet — add a playlist in Settings', 'এখনও চ্যানেল নেই — সেটিংসে প্লেলিস্ট যোগ করুন'))}</div>`;
-  focusHome(S.focus.r, S.focus.c, true);
+  $('#list').innerHTML = list.length
+    ? list.slice(0, 800).map(c => rowHTML(c, cat)).join('')
+    : `<div class="empty">${esc(S.channels.length ? tr('Nothing here', 'এখানে কিছু নেই') : tr('No channels yet — add a playlist in Settings', 'এখনও চ্যানেল নেই — সেটিংসে প্লেলিস্ট যোগ করুন'))}</div>`;
+  focusHome(null, null, true);
 }
 
 function renderAll() {
@@ -339,7 +355,8 @@ function topAct(id) {
 function activateFocus() {
   const el = currentEl();
   if (!el) return;
-  if (el.classList.contains('card')) play(S.byId.get(el.dataset.id), el.dataset.cat);
+  if (el.classList.contains('ch')) play(S.byId.get(el.dataset.id), el.dataset.cat);
+  else if (el.classList.contains('cat')) pickCat(el.dataset.cat);
   else topAct(el.id);
 }
 
@@ -353,7 +370,7 @@ function homeKey(e) {
   else if (k === '/') topAct('search');
   else if (k === 'f' || k === 'F' || k === 's' || k === 'S') {
     const el = currentEl();
-    if (el && el.classList.contains('card')) toggleFav(S.byId.get(el.dataset.id));
+    if (el && el.classList.contains('ch')) toggleFav(S.byId.get(el.dataset.id));
   } else return;
   e.preventDefault();
 }
@@ -689,7 +706,7 @@ function settingsAct(act) {
       toast(tr('Checking for updates…', 'আপডেট দেখা হচ্ছে…'));
       break;
     case 'manage': showScreen('manage'); return;
-    case 'back': showScreen('home'); focusHome(S.focus.r, S.focus.c); return;
+    case 'back': showScreen('home'); focusHome(); return;
     case 'quit': N.quit(); return;
     default: return;
   }
@@ -726,7 +743,7 @@ function onKey(e) {
     if (k === 'Escape' || k === 'Enter') {
       e.target.blur();
       if (k === 'Enter') e.preventDefault();
-      if (S.screen === 'home') focusHome(S.focus.r, S.focus.c, true);
+      if (S.screen === 'home') focusHome(null, null, true);
       else if (S.screen === 'settings') settingsFocus(S.setIdx);
     }
     return;
@@ -784,15 +801,19 @@ function bindInput() {
     renderHome();
   }, 180));
 
-  $('#rows').addEventListener('click', e => {
-    const card = e.target.closest('.card');
-    if (!card) return;
-    focusEl(card);
-    play(S.byId.get(card.dataset.id), card.dataset.cat);
+  $('#list').addEventListener('click', e => {
+    const row = e.target.closest('.ch');
+    if (!row) return;
+    focusEl(row);
+    play(S.byId.get(row.dataset.id), row.dataset.cat);
   });
-  $('#rows').addEventListener('mousemove', e => {
-    const card = e.target.closest('.card');
-    if (card && !card.classList.contains('f')) focusEl(card);
+  $('#list').addEventListener('mousemove', e => {
+    const row = e.target.closest('.ch');
+    if (row && !row.classList.contains('f')) focusEl(row);
+  });
+  $('#rail').addEventListener('click', e => {
+    const b = e.target.closest('.cat');
+    if (b) pickCat(b.dataset.cat);
   });
 
   $('#controls').addEventListener('click', e => {
@@ -871,6 +892,7 @@ async function boot() {
   Main.on('playing', () => { setPStatus(''); S.skipCount = 0; });
   Main.on('dead', ch => onDead(ch));
   Preview.on('dead', () => {});
+  Preview.on('playing', () => $('#heroVideoHost').classList.add('on'));
 
   if (N) {
     N.onUpdate(d => {
