@@ -1,6 +1,7 @@
 package com.sobuz.livetv.ui
 
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Lock
@@ -113,7 +114,7 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
         return
     }
     if (isTv) {
-        TvHome(vm)
+        TvLiveHome(vm)
         return
     }
 
@@ -644,5 +645,167 @@ private fun TvRowSection(title: String, list: List<Channel>, onOpen: (Channel) -
 private fun PhoneIconChip(icon: ImageVector, onClick: () -> Unit) {
     FocusBox(onClick = onClick, focusedScale = 1.06f, shape = RoundedCornerShape(50.dp)) {
         Icon(icon, contentDescription = null, tint = TextPrimary, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).size(20.dp))
+    }
+}
+
+/**
+ * TV home as a Live TV screen: side menu, category rail, channel list, and a "Now playing" panel
+ * for the focused channel. Uses only our own categories, logos and EPG (no brand art).
+ */
+@Composable
+private fun TvLiveHome(vm: TvViewModel) {
+    val cats = remember(vm.counts) {
+        listOf(Category.ALL, Category.FAVORITES, Category.SPORTS, Category.NEWS, Category.MOVIES, Category.SERIES,
+            Category.ENTERTAINMENT, Category.BANGLADESHI, Category.INDIAN, Category.DRAMA_BD, Category.DRAMA_IN,
+            Category.DRAMA_PK).filter { it == Category.ALL || it == Category.FAVORITES || (vm.counts[it] ?: 0) > 0 }
+    }
+    val list = remember(vm.homeCategory, vm.visibleChannels, vm.favorites, vm.recent) { vm.channelsFor(vm.homeCategory) }
+    var focused by remember { mutableStateOf<Channel?>(null) }
+    val shown = focused?.takeIf { it in list } ?: list.firstOrNull()
+
+    Row(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0D2A1D), Bg)))) {
+        TvSideMenu(vm)
+
+        // Category rail
+        Column(
+            Modifier.width(210.dp).fillMaxHeight().padding(start = 16.dp, end = 8.dp, top = 22.dp),
+        ) {
+            Text(tr("Categories", "ক্যাটাগরি"), color = TextSecondary, fontSize = 12.sp, letterSpacing = 1.2.sp,
+                modifier = Modifier.padding(start = 6.dp, bottom = 10.dp))
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                items(cats, key = { it.name }) { cat ->
+                    val selected = vm.homeCategory == cat
+                    FocusBox(
+                        onClick = { vm.homeCategory = cat; focused = null },
+                        selected = selected,
+                        focusedScale = 1f,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { focusedNow ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                if (cat == Category.ALL) tr("All channels", "সব চ্যানেল") else cat.title,
+                                color = if (selected || focusedNow) TextPrimary else TextSecondary,
+                                fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text("${if (cat == Category.FAVORITES) vm.favorites.size else (vm.counts[cat] ?: 0)}",
+                                color = TextSecondary, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Channel list
+        Column(Modifier.weight(1f).fillMaxHeight().padding(start = 12.dp, end = 12.dp, top = 22.dp)) {
+            Text(
+                (if (vm.homeCategory == Category.ALL) tr("All channels", "সব চ্যানেল") else vm.homeCategory.title) +
+                    "  ·  ${list.size}",
+                color = Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 6.dp, bottom = 10.dp),
+            )
+            if (list.isEmpty()) {
+                Text(tr("No channels in this category yet.", "এই ক্যাটাগরিতে এখনো কিছু নেই।"), color = TextSecondary, fontSize = 14.sp,
+                    modifier = Modifier.padding(start = 6.dp))
+            }
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+                items(list, key = { it.key }) { ch ->
+                    val nowTitle = vm.programmesFor(ch).nowAndNext().first?.title
+                    FocusBox(
+                        onClick = { vm.open(vm.homeCategory, ch) },
+                        onFocused = { focused = ch },
+                        focusedScale = 1f,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { _ ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            ChannelLogo(ch.name, ch.logo, size = 64.dp)
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(ch.name, color = TextPrimary, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(nowTitle ?: ch.group.ifBlank { " " }, color = TextSecondary, fontSize = 12.sp,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            if (ch.url in vm.favorites) {
+                                Icon(Icons.Filled.Star, contentDescription = null, tint = Gold, modifier = Modifier.size(20.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Now playing panel
+        Column(
+            Modifier.width(360.dp).fillMaxHeight().padding(start = 8.dp, end = 28.dp, top = 22.dp, bottom = 22.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End,
+                modifier = Modifier.fillMaxWidth()) {
+                ClockText(fontSize = 16)
+                Spacer(Modifier.width(12.dp))
+                FocusBox(onClick = { vm.screen = Screen.SEARCH }, shape = RoundedCornerShape(20.dp)) { _ ->
+                    Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                        Icon(Icons.Filled.Search, contentDescription = tr("Search", "খুঁজুন"), tint = TextPrimary,
+                            modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+            if (shown != null) {
+                val now = remember(shown) { System.currentTimeMillis() }
+                val (cur, next) = vm.programmesFor(shown).nowAndNext()
+                Box(
+                    Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(18.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF1E4D3A), CardBg)))
+                        .border(1.dp, GlassEdge, RoundedCornerShape(18.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ChannelLogo(shown.name, shown.logo, size = 150.dp)
+                }
+                Spacer(Modifier.height(18.dp))
+                Text(tr("NOW PLAYING", "এখন চলছে"), color = Accent, fontSize = 12.sp, letterSpacing = 1.2.sp)
+                Text(shown.name, color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(6.dp))
+                Text(cur?.title ?: tr("No programme info", "অনুষ্ঠানের তথ্য নেই"), color = TextPrimary, fontSize = 16.sp,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (cur != null) {
+                    val total = (cur.stop - cur.start).coerceAtLeast(1L)
+                    val frac = ((now - cur.start).toFloat() / total).coerceIn(0f, 1f)
+                    Spacer(Modifier.height(10.dp))
+                    Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(GlassTop)) {
+                        Box(Modifier.fillMaxWidth(frac).height(4.dp).background(Accent))
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    val fmt = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
+                    Text("${fmt.format(java.util.Date(cur.start))} – ${fmt.format(java.util.Date(cur.stop))}",
+                        color = TextSecondary, fontSize = 12.sp)
+                }
+                if (next != null) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(tr("Next: ", "এরপর: ") + next.title, color = TextSecondary, fontSize = 13.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TvButton(tr("Watch", "দেখুন"), color = Accent, icon = Icons.Filled.PlayArrow) { vm.open(vm.homeCategory, shown) }
+                    Spacer(Modifier.width(10.dp))
+                    FocusBox(onClick = { vm.toggleFavorite(shown) }, shape = RoundedCornerShape(20.dp)) { _ ->
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Star, contentDescription = null,
+                                tint = if (vm.isFavorite(shown)) Gold else TextSecondary, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
+        }
     }
 }
