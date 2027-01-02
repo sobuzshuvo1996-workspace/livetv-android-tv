@@ -539,8 +539,8 @@ private fun TvSideMenu(vm: TvViewModel) {
         Modifier
             .width(200.dp)
             .fillMaxHeight()
-            .background(Brush.verticalGradient(listOf(Color(0xE60D2A1D), Color(0xF205110B))))
-            .border(1.dp, GlassEdge, RoundedCornerShape(topEnd = 0.dp, bottomEnd = 0.dp))
+            .background(Color(0xFF0D2A1D))
+            .border(1.dp, CardEdge, RoundedCornerShape(topEnd = 0.dp, bottomEnd = 0.dp))
             .verticalScroll(rememberScrollState())
             .padding(start = 14.dp, end = 12.dp, top = 24.dp, bottom = 18.dp),
     ) {
@@ -766,7 +766,7 @@ private fun TvLiveHome(vm: TvViewModel) {
                 Box(
                     Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(18.dp))
                         .background(Brush.verticalGradient(listOf(Color(0xFF1E4D3A), CardBg)))
-                        .border(1.dp, GlassEdge, RoundedCornerShape(18.dp)),
+                        .border(1.dp, CardEdge, RoundedCornerShape(18.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     ChannelLogo(shown.name, shown.logo, size = 150.dp)
@@ -782,7 +782,7 @@ private fun TvLiveHome(vm: TvViewModel) {
                     val total = (cur.stop - cur.start).coerceAtLeast(1L)
                     val frac = ((now - cur.start).toFloat() / total).coerceIn(0f, 1f)
                     Spacer(Modifier.height(10.dp))
-                    Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(GlassTop)) {
+                    Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(TrackBg)) {
                         Box(Modifier.fillMaxWidth(frac).height(4.dp).background(Accent))
                     }
                     Spacer(Modifier.height(6.dp))
