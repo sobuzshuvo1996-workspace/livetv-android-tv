@@ -4,6 +4,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsOff
@@ -421,7 +427,7 @@ fun PlayerScreen(vm: TvViewModel, controller: PlayerController) {
             enter = fadeIn(), exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            ChannelBanner(vm, controller, channel, digits)
+            ChannelBanner(vm, controller, channel, digits, paused)
         }
 
         // Phones: top bar with back button, channel name and LIVE badge (auto-hides with the banner)
@@ -525,7 +531,7 @@ private fun mmss(ms: Long): String {
 
 @OptIn(UnstableApi::class)
 @Composable
-private fun ChannelBanner(vm: TvViewModel, controller: PlayerController, channel: Channel?, digits: String) {
+private fun ChannelBanner(vm: TvViewModel, controller: PlayerController, channel: Channel?, digits: String, paused: Boolean) {
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(1000); tick++ } }
     val behind = remember(tick) { controller.behindLiveMs() }
@@ -578,14 +584,38 @@ private fun ChannelBanner(vm: TvViewModel, controller: PlayerController, channel
             Spacer(Modifier.height(8.dp))
             EpgLine(now, next)
         }
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(" " + (prevName ?: "–"), color = TextSecondary, fontSize = 13.sp, maxLines = 1,
+        Spacer(Modifier.height(12.dp))
+        // Control bar: previous / play-pause / next, with favourite and options. Remote keys do the real work;
+        // this row shows what each key does and the current state.
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(prevName?.let { "◀ $it" } ?: "", color = TextSecondary, fontSize = 13.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text(tr("OK list  ·  hold OK options", "OK তালিকা  ·  OK চেপে ধরুন: অপশন"), color = TextSecondary.copy(alpha = 0.7f), fontSize = 12.sp)
-            Text((nextName ?: "–") + " ▶", color = TextSecondary, fontSize = 13.sp, maxLines = 1,
+            ControlIcon(Icons.Filled.SkipPrevious, "${tr("Previous", "আগের")}")
+            Spacer(Modifier.width(10.dp))
+            ControlIcon(if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (paused) tr("Play", "চালান") else tr("Pause", "থামান"), big = true)
+            Spacer(Modifier.width(10.dp))
+            ControlIcon(Icons.Filled.SkipNext, tr("Next", "পরের"))
+            Spacer(Modifier.width(18.dp))
+            ControlIcon(Icons.Filled.Star, tr("Favourite", "ফেভারিট"), tint = if (vm.isFavorite(channel)) Gold else Color.White)
+            Spacer(Modifier.width(10.dp))
+            ControlIcon(Icons.Filled.Settings, tr("Options", "অপশন"))
+            Text((nextName?.let { "$it ▶" } ?: ""), color = TextSecondary, fontSize = 13.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
         }
+        Spacer(Modifier.height(6.dp))
+        Text(tr("OK list  ·  hold OK options", "OK তালিকা  ·  OK চেপে ধরুন: অপশন"),
+            color = TextSecondary.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun ControlIcon(icon: ImageVector, label: String, big: Boolean = false, tint: Color = Color.White) {
+    val size = if (big) 52.dp else 42.dp
+    Box(
+        Modifier.size(size).clip(CircleShape).background(Color(0x33FFFFFF)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(if (big) 28.dp else 22.dp))
     }
 }
 
