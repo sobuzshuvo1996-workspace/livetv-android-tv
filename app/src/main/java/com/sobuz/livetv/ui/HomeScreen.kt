@@ -41,8 +41,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.ui.PlayerView
+import androidx.media3.ui.AspectRatioFrameLayout
+
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.border
 import androidx.compose.foundation.verticalScroll
@@ -120,7 +124,7 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
 
     val list = remember(vm.visibleChannels, vm.favorites, vm.recent, vm.homeCategory) { vm.channelsFor(vm.homeCategory) }
     val counts = vm.counts
-    val gridState = rememberLazyGridState()
+    val gridState = rememberLazyListState()
     val tabRequester = remember { FocusRequester() }
     val lastRequester = remember { FocusRequester() }
     val lastIndex = remember(list, vm.lastPlayedUrl) { list.indexOfFirst { it.url == vm.lastPlayedUrl } }
@@ -182,64 +186,45 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                 PhoneIconChip(Icons.Filled.Refresh) { vm.reload() }
             }
             Spacer(Modifier.height(10.dp))
-            // ---------- featured row (phones, "All" tab only) ----------
-            if (vm.homeCategory == Category.ALL && list.isNotEmpty()) {
-                Text(
-                    tr("Featured", "বিশেষ চ্যানেল"),
-                    fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary,
-                    modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
-                )
-                val featured = list.take(6)
-                val pagerState = rememberPagerState { featured.size }
-                HorizontalPager(
-                    state = pagerState,
-                    pageSize = PageSize.Fixed(288.dp),
-                    pageSpacing = 10.dp,
-                    contentPadding = PaddingValues(horizontal = 2.dp),
-                    modifier = Modifier.padding(bottom = 10.dp),
-                ) { page ->
-                    val ch = featured[page]
-                    run {
-                        FocusBox(
-                            onClick = { vm.open(vm.homeCategory, ch) },
-                            focusedScale = 1.03f,
-                            shape = RoundedCornerShape(22.dp),
-                            modifier = Modifier.width(288.dp).height(168.dp),
-                        ) { _ ->
-                            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF173A2C), CardBg)))) {
-                                ChannelLogo(
-                                    ch.name, ch.logo, 40.dp,
-                                    Modifier.align(Alignment.Center).width(150.dp).height(56.dp),
-                                )
-                                Row(
-                                    Modifier.align(Alignment.TopStart).padding(8.dp)
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(LiveRed)
-                                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                                ) { Text("LIVE", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White) }
-                                Text(
-                                    ch.name, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    color = TextPrimary,
-                                    modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
-                                )
-                            }
+            // ---------- live hero: previews the focused channel (same preview as before) ----------
+            val heroCh = previewing ?: previewTarget ?: list.firstOrNull()
+            if (heroCh != null && vm.homeCategory == Category.ALL) {
+                Box(
+                    Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(18.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF1E4D3A), CardBg)))
+                        .clickable { vm.open(vm.homeCategory, heroCh) },
+                ) {
+                    if (previewing != null && previewing?.url == heroCh.url) {
+                        AndroidView(
+                            factory = { ctx ->
+                                PlayerView(ctx).apply {
+                                    useController = false
+                                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                                    setShutterBackgroundColor(android.graphics.Color.BLACK)
+                                    isFocusable = false
+                                    player = controller.player
+                                }
+                            },
+                            onRelease = { it.player = null },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        ChannelLogo(heroCh.name, heroCh.logo, 70.dp, Modifier.align(Alignment.Center))
+                    }
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color(0xE6000000))))
+                    Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(LiveRed))
+                            Text(" LIVE", color = LiveRed, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Text(heroCh.name, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            fontWeight = FontWeight.Bold, color = Color.White)
+                        vm.epg[heroCh.url]?.nowAndNext(now)?.first?.title?.let {
+                            Text(it, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = TextSecondary)
                         }
                     }
                 }
-                Row(
-                    Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    repeat(featured.size) { i ->
-                        val on = i == pagerState.currentPage
-                        Box(
-                            Modifier.padding(horizontal = 3.dp).height(6.dp)
-                                .width(if (on) 18.dp else 6.dp)
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(if (on) Accent else TextSecondary.copy(alpha = 0.4f)),
-                        )
-                    }
-                }
+                Spacer(Modifier.height(12.dp))
             }
 
             // ---------- category tabs ----------
@@ -304,28 +289,42 @@ fun HomeScreen(vm: TvViewModel, controller: PlayerController) {
                 }
             } else {
                 val isFav = vm.homeCategory == Category.FAVORITES
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 112.dp),
+                LazyColumn(
                     state = gridState,
-                    contentPadding = PaddingValues(2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f),
                 ) {
                     itemsIndexed(list, key = { _, ch -> ch.key }) { index, ch ->
                         val nowTitle = vm.epg[ch.url]?.nowAndNext(now)?.first?.title
-                        ChannelCard(
-                            ch,
-                            favorite = ch.url in vm.favorites,
-                            offline = vm.isOffline(ch),
-                            locked = vm.pinSet && (ch.url in vm.lockedChannels || ch.categories.any { it.name in vm.lockedCategories }),
-                            numberText = if (isFav) "%d".format(index + 1) else null,
-                            nowTitle = nowTitle,
-                            onFocusChange = { f -> if (f) previewTarget = ch else if (previewTarget?.url == ch.url) previewTarget = null },
-                            previewPlayer = if (previewing?.url == ch.url) controller.player else null,
-                            modifier = if (index == lastIndex) Modifier.focusRequester(lastRequester) else Modifier,
+                        FocusBox(
                             onClick = { vm.open(vm.homeCategory, ch) },
-                        )
+                            onFocused = { previewTarget = ch },
+                            focusedScale = 1f,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = (if (index == lastIndex) Modifier.focusRequester(lastRequester) else Modifier).fillMaxWidth(),
+                        ) { _ ->
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (isFav) {
+                                    Text("%d".format(index + 1), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.width(34.dp))
+                                }
+                                ChannelLogo(ch.name, ch.logo, size = 56.dp)
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(ch.name, color = TextPrimary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(nowTitle ?: ch.group.ifBlank { " " }, color = TextSecondary, fontSize = 12.sp,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                if (vm.isOffline(ch)) Text(tr("offline", "অফলাইন"), color = LiveRed, fontSize = 11.sp)
+                                if (ch.url in vm.favorites) {
+                                    Icon(Icons.Filled.Star, contentDescription = null, tint = Gold, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
                     }
                 }
             }
