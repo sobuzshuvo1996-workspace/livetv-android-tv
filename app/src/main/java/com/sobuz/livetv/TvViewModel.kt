@@ -173,6 +173,8 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
         val list = channels
         if (list.isEmpty()) return
         checkJob = viewModelScope.launch {
+            // Let the first screen draw before the background probe starts (matters on TV boxes)
+            delay(if (com.sobuz.livetv.BuildConfig.IS_TV) 4000L else 1500L)
             checkProgress = I18n.tr("Checking channels…", "চ্যানেল যাচাই হচ্ছে…")
             val result = checker.check(list) { d, t -> checkProgress = I18n.tr("Checking channels $d/$t", "চ্যানেল যাচাই $d/$t") }
             val totalLinks = list.sumOf { it.streams.size }

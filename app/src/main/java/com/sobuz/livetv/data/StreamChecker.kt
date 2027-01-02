@@ -64,7 +64,8 @@ class StreamChecker(private val context: Context) {
                             if (!alive) offline.add(st.url)
                         }
                         val n = done.incrementAndGet()
-                        if (n % 10 == 0 || n == total) withContext(Dispatchers.Main) { onProgress(n, total) }
+                        // Fewer UI updates: every progress change recomposes the whole home screen
+                        if (n % 50 == 0 || n == total) withContext(Dispatchers.Main) { onProgress(n, total) }
                     }
                 }.awaitAll()
             }

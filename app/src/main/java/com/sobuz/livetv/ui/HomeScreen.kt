@@ -662,6 +662,8 @@ private fun TvLiveHome(vm: TvViewModel) {
     val list = remember(vm.homeCategory, vm.visibleChannels, vm.favorites, vm.recent) { vm.channelsFor(vm.homeCategory) }
     var focused by remember { mutableStateOf<Channel?>(null) }
     val shown = focused?.takeIf { it in list } ?: list.firstOrNull()
+    // Now/next titles computed once per list (not per row per recomposition)
+    val titles = remember(list, vm.epg) { list.associateWith { vm.programmesFor(it).nowAndNext().first?.title } }
 
     Row(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0D2A1D), Bg)))) {
         TvSideMenu(vm)
@@ -715,7 +717,7 @@ private fun TvLiveHome(vm: TvViewModel) {
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(list, key = { it.key }) { ch ->
-                    val nowTitle = vm.programmesFor(ch).nowAndNext().first?.title
+                    val nowTitle = titles[ch]
                     FocusBox(
                         onClick = { vm.open(vm.homeCategory, ch) },
                         onFocused = { focused = ch },
