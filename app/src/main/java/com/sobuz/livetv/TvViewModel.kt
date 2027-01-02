@@ -24,6 +24,7 @@ import com.sobuz.livetv.data.StreamSource
 import com.sobuz.livetv.data.Updater
 import com.sobuz.livetv.ui.I18n
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 enum class Screen { HOME, PLAYER, SETTINGS, SEARCH, MANAGE, GUIDE }
