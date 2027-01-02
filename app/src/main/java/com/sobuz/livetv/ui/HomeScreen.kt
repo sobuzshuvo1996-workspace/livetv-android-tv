@@ -666,6 +666,7 @@ private fun PhoneIconChip(icon: ImageVector, onClick: () -> Unit) {
  * for the focused channel. Uses only our own categories, logos and EPG (no brand art).
  */
 @Composable
+@Composable
 private fun ChannelBadge(text: String) {
     Text(
         text, color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
