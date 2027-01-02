@@ -19,6 +19,7 @@ import kotlin.random.Random
  * A random key in the address keeps other people on the network out.
  */
 class PhoneSetupServer(
+    val key: String,
     private val current: () -> Map<String, String>,
     private val backupJson: () -> String,
     private val onSave: (main: String, extra: String, epg: String, ent: String) -> Unit,
@@ -27,7 +28,6 @@ class PhoneSetupServer(
     private val main = Handler(Looper.getMainLooper())
     private var socket: ServerSocket? = null
     @Volatile private var running = false
-    val key: String,
     var port = 0; private set
 
     fun start(): String? {
