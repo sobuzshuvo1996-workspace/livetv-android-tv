@@ -212,9 +212,9 @@ async function loadEpg() {
 // ---------- home ----------
 // Three zones: the top bar, the category rail (left) and the channel list (middle).
 // The right-hand preview follows whichever channel has focus.
-const TOP_IDS = ['search', 'btnLang', 'btnRefresh', 'btnSettings'];
+const TOP_IDS = ['search', 'btnLang', 'btnRefresh'];
 const itemsOf = (z) => z === 'top' ? TOP_IDS.map(id => document.getElementById(id))
-  : z === 'rail' ? $$('#rail .cat') : $$('#list .ch');
+  : z === 'menu' ? $$('#menu .mi') : z === 'rail' ? $$('#rail .cat') : $$('#list .ch');
 const currentEl = () => itemsOf(S.focus.z)[S.focus.i] || null;
 const catIndex = () => Math.max(0, CATS.findIndex(c => c.id === S.cat));
 
@@ -244,14 +244,23 @@ function homeMove(dr, dc) {
   const { z, i } = S.focus;
   if (z === 'top') {
     if (dc) return focusHome('top', clamp(i + dc, 0, TOP_IDS.length - 1));
-    if (dr > 0) return focusHome(S.body || 'list', 0);
+    if (dr > 0) return focusHome('list', 0);
     return;
   }
-  if (dc > 0 && z === 'rail') return focusHome('list', 0);
-  if (dc < 0 && z === 'list') return focusHome('rail', catIndex());
+  if (z === 'menu') {
+    if (dc > 0) return focusHome('rail', catIndex());
+    if (dr) return focusHome('menu', i + dr);
+    return;
+  }
+  if (z === 'rail') {
+    if (dc < 0) return focusHome('menu', 0);
+    if (dc > 0) return focusHome('list', 0);
+    return focusHome('rail', i + dr);
+  }
+  if (dc < 0) return focusHome('rail', catIndex());
   if (dc) return;
   if (dr < 0 && i === 0) return focusHome('top', 0);
-  focusHome(z, i + dr);
+  focusHome('list', i + dr);
 }
 
 function focusEl(el) {
@@ -288,13 +297,19 @@ function renderHero(ch) {
   if (!ch) { hi.innerHTML = ''; return; }
   const [now, next] = nowNext(S.epg[ch.id]);
   if (ch.logo) { logo.src = ch.logo; logo.style.display = ''; } else { logo.style.display = 'none'; }
+  const fmt = (t) => new Date(t).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const frac = now ? clamp((Date.now() - now.start) / Math.max(1, now.stop - now.start), 0, 1) : 0;
+  const fav = Prefs.get('favorites').includes(ch.id);
   hi.innerHTML = `
-    <div class="h-cats">${esc(catText(ch))}</div>
-    <div class="h-name">${esc(ch.name)}</div>
     <div class="h-label">${esc(tr('Now Playing', 'এখন চলছে'))}</div>
-    <div class="h-now">${esc(now ? now.title : tr('Live now', 'এখন লাইভ'))}</div>
-    ${next ? `<div class="h-next">${esc(tr('Next: ', 'পরে: ') + next.title)}</div>` : ''}
-    <div class="h-hint">${esc(tr('Enter to watch · arrows to browse', 'দেখতে Enter · ব্রাউজ করতে তীর চিহ্ন'))}</div>`;
+    <div class="h-now">${esc(now ? now.title : ch.name)}</div>
+    <div class="h-desc">${esc(now && now.desc ? now.desc : (now ? '' : tr('Live now', 'এখন লাইভ')))}</div>
+    ${now ? `<div class="h-bar"><i style="width:${(frac * 100).toFixed(1)}%"></i></div><div class="h-time">${esc(fmt(now.start) + ' – ' + fmt(now.stop))}</div>` : ''}
+    ${next ? `<div class="h-next">${esc(tr('Next: ', 'এরপর: ') + next.title)}</div>` : ''}
+    <div class="h-actions">
+      <button class="h-watch" data-act="watch">▶ ${esc(tr('Watch', 'দেখুন'))}</button>
+      <button class="h-fav${fav ? ' on' : ''}" data-act="fav" title="${esc(tr('Favourite', 'ফেভারিট'))}">★</button>
+    </div>`;
 }
 
 function rowHTML(c, cat) {
@@ -317,9 +332,28 @@ function rowHTML(c, cat) {
   </div>`;
 }
 
+const MENU = [
+  { act: 'home', en: 'Home', bn: 'হোম', cat: 'ALL', icon: '⌂' },
+  { act: 'fav', en: 'Favorites', bn: 'প্রিয়', cat: 'FAVORITES', icon: '★' },
+  { act: 'movies', en: 'Movies', bn: 'মুভি', cat: 'MOVIES', icon: '▶' },
+  { act: 'search', en: 'Search', bn: 'খুঁজুন', icon: '⌕' },
+  { act: 'settings', en: 'Settings', bn: 'সেটিংস', icon: '⚙' },
+];
+function renderMenu() {
+  $('#menuLabel').textContent = tr('MENU', 'মেনু');
+  $('#menuItems').innerHTML = MENU.map(m => `<button class="mi${m.cat && m.cat === S.cat && !S.query ? ' sel' : ''}" data-act="${m.act}"><span class="mi-bar"></span><span class="mi-ic">${m.icon}</span><span>${esc(tr(m.en, m.bn))}</span></button>`).join('');
+}
+function menuAct(act) {
+  if (act === 'home') { $('#search').value = ''; S.query = ''; return pickCat('ALL'); }
+  if (act === 'fav') { $('#search').value = ''; S.query = ''; return pickCat('FAVORITES'); }
+  if (act === 'movies') { $('#search').value = ''; S.query = ''; return pickCat('MOVIES'); }
+  if (act === 'search') return topAct('search');
+  if (act === 'settings') showScreen('settings');
+}
+
 function renderHome() {
   const q = S.query.trim().toLowerCase();
-  $('#rail').innerHTML = CATS.map(c =>
+  $('#rail').innerHTML = `<div class="rail-label">${esc(tr('Categories', 'ক্যাটাগরি'))}</div>` + CATS.map(c =>
     `<button class="cat${!q && c.id === S.cat ? ' sel' : ''}" data-cat="${c.id}"><span>${esc(tr(c.en, c.bn))}</span><b>${visible(c.id).length}</b></button>`).join('');
   let list, cat;
   if (q) {
@@ -333,6 +367,10 @@ function renderHome() {
   $('#list').innerHTML = list.length
     ? list.slice(0, 800).map(c => rowHTML(c, cat)).join('')
     : `<div class="empty">${esc(S.channels.length ? tr('Nothing here', 'এখানে কিছু নেই') : tr('No channels yet — add a playlist in Settings', 'এখনও চ্যানেল নেই — সেটিংসে প্লেলিস্ট যোগ করুন'))}</div>`;
+  const catObj = CATS.find(c => c.id === cat);
+  const title = q ? tr('Search results', 'খোঁজার ফল') : (catObj ? tr(catObj.en, catObj.bn) : '');
+  $('#listTitle').textContent = `${title}  ·  ${list.length}`;
+  renderMenu();
   focusHome(null, null, true);
 }
 
@@ -361,6 +399,7 @@ function activateFocus() {
   if (!el) return;
   if (el.classList.contains('ch')) play(S.byId.get(el.dataset.id), el.dataset.cat);
   else if (el.classList.contains('cat')) pickCat(el.dataset.cat);
+  else if (el.classList.contains('mi')) menuAct(el.dataset.act);
   else topAct(el.id);
 }
 
@@ -438,19 +477,34 @@ function showBanner(ms = 3500) {
   const [now, next] = nowNext(S.epg[ch.id]);
   const fmt = (t) => new Date(t).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
   const time = now ? `${fmt(now.start)} – ${fmt(now.stop)}` : '';
+  const n = S.list.length;
+  const prev = n > 1 ? S.list[(S.curIdx - 1 + n) % n] : null;
+  const nxt = n > 1 ? S.list[(S.curIdx + 1) % n] : null;
+  const fav = Prefs.get('favorites').includes(ch.id);
   b.innerHTML = `
-    <div class="b-top">
+    <div class="bn-top">
       <span class="live-chip">${esc(tr('LIVE', 'লাইভ'))}</span>
-      <span class="b-num">${ch.number}</span>
+      <span class="bn-num">${esc(String(ch.number || '').padStart(3, '0'))}</span>
+      <span class="bn-clock">${esc(fmt(Date.now()))}</span>
     </div>
-    <div class="b-name">${esc(ch.name)}</div>
-    <div class="b-prog">${esc(now ? now.title : tr('No programme info', 'অনুষ্ঠানের তথ্য নেই'))}</div>
-    <div class="b-time">${esc(time)}</div>
-    <div class="b-bottom">
-      <span class="b-left">${esc(next ? tr('Next: ', 'পরে: ') + next.title : '')}</span>
-      <span class="b-ctrl"><b>◀◀</b><b class="big">❚❚</b><b>▶▶</b></span>
-      <span class="b-right"><b>CC</b><b class="${Prefs.get('favorites').includes(ch.id) ? 'gold' : ''}">★</b><b>⚙</b></span>
-    </div>`;
+    <div class="bn-name">${esc(ch.name)}</div>
+    <div class="bn-prog">${esc(now ? now.title : tr('No programme info', 'অনুষ্ঠানের তথ্য নেই'))}</div>
+    ${time ? `<div class="bn-time">${esc(time)}</div>` : ''}
+    ${next ? `<div class="bn-next">${esc(tr('Next: ', 'এরপর: ') + next.title)}</div>` : ''}
+    <div class="bn-row">
+      <div class="bn-side">${prev ? '◀ ' + esc(prev.name) : ''}</div>
+      <div class="bn-ctrl">
+        <button class="bn-btn" data-act="prev">◀◀</button>
+        <button class="bn-btn big" data-act="pause">${mainVideo.paused ? '▶' : '❚❚'}</button>
+        <button class="bn-btn" data-act="next">▶▶</button>
+      </div>
+      <div class="bn-side bn-r">
+        <button class="bn-btn${fav ? ' gold' : ''}" data-act="fav">★</button>
+        <button class="bn-btn" data-act="options">⚙</button>
+      </div>
+    </div>
+    <div class="bn-row"><div class="bn-side">${nxt ? esc(nxt.name) + ' ▶' : ''}</div></div>
+    <div class="bn-hint">${esc(tr('← → channel  ·  ↑ ↓ channel list  ·  Space pause', '← → চ্যানেল  ·  ↑ ↓ চ্যানেল তালিকা  ·  স্পেস বিরতি'))}</div>`;
   b.classList.remove('hidden');
   clearTimeout(S.bannerTimer);
   S.bannerTimer = setTimeout(() => b.classList.add('hidden'), ms);
@@ -805,9 +859,26 @@ function playerKey(e) {
 function bindInput() {
   document.addEventListener('keydown', onKey, true);
 
-  $('#topbar').addEventListener('click', e => {
+  $('#listHead').addEventListener('click', e => {
     const b = e.target.closest('button, input');
     if (b) topAct(b.id);
+  });
+  $('#menu').addEventListener('click', e => {
+    const b = e.target.closest('.mi');
+    if (b) menuAct(b.dataset.act);
+  });
+  $('#heroInfo').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || !S.heroCh) return;
+    if (b.dataset.act === 'watch') play(S.heroCh, S.cat);
+    else if (b.dataset.act === 'fav') toggleFav(S.heroCh);
+  });
+  $('#banner').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    if (b.dataset.act === 'options') { toggleControls(true); return; }
+    playerAct(b.dataset.act);
+    showBanner();
   });
   $('#search').addEventListener('input', debounce(() => {
     S.query = $('#search').value;

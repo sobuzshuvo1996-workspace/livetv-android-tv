@@ -22,19 +22,28 @@
 
 <!-- ===== home ===== -->
 <div id="home" class="screen hidden">
-  <div id="topbar">
-    <img class="top-logo" src="../assets/logo.svg" alt="amar tv">
-    <div id="status" class="status"></div>
-    <input id="search" type="text" spellcheck="false" autocomplete="off">
-    <div id="clock" class="clock"></div>
-    <button class="pill" id="btnLang" data-nav></button>
-    <button class="pill" id="btnRefresh" data-nav>⟳</button>
-    <button class="pill" id="btnSettings" data-nav>⚙</button>
-  </div>
   <div id="body">
+    <aside id="menu">
+      <img class="menu-logo" src="../assets/logo.svg" alt="amar tv">
+      <div class="menu-label" id="menuLabel"></div>
+      <div id="menuItems"></div>
+      <div class="menu-foot">Amar Live TV</div>
+    </aside>
     <aside id="rail"></aside>
-    <section id="list"></section>
+    <section id="main">
+      <div id="listHead">
+        <div class="lh-row">
+          <div id="listTitle"></div>
+          <div id="status" class="status"></div>
+          <input id="search" type="text" spellcheck="false" autocomplete="off">
+          <button class="pill" id="btnLang" data-nav></button>
+          <button class="pill" id="btnRefresh" data-nav>⟳</button>
+        </div>
+      </div>
+      <div id="list"></div>
+    </section>
     <aside id="side">
+      <div class="side-top"><span id="clock" class="clock"></span></div>
       <div id="preview">
         <div id="heroGlow"></div>
         <img id="heroLogo" alt="">
