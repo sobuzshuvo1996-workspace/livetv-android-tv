@@ -661,11 +661,6 @@ private fun PhoneIconChip(icon: ImageVector, onClick: () -> Unit) {
     }
 }
 
-/**
- * TV home as a Live TV screen: side menu, category rail, channel list, and a "Now playing" panel
- * for the focused channel. Uses only our own categories, logos and EPG (no brand art).
- */
-@Composable
 @Composable
 private fun ChannelBadge(text: String) {
     Text(
@@ -674,6 +669,11 @@ private fun ChannelBadge(text: String) {
     )
 }
 
+/**
+ * TV home as a Live TV screen: side menu, category rail, channel list, and a "Now playing" panel
+ * for the focused channel. Uses only our own categories, logos and EPG (no brand art).
+ */
+@Composable
 private fun TvLiveHome(vm: TvViewModel) {
     val cats = remember(vm.counts) {
         listOf(Category.ALL, Category.FAVORITES, Category.SPORTS, Category.NEWS, Category.MOVIES, Category.SERIES,
